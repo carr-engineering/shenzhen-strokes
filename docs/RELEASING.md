@@ -75,7 +75,8 @@ The secret `SITE_DEPLOY_KEY` signs in to the server as `strokes-deploy`, which c
 
 ## Not covered by the tests
 
-Phones. Before a big change, try animation and practice on an Android phone and an iPhone.
+Phones. Before a big change, try animation and practice on an Android phone and an iPhone. The iPhone simulator
+tests need a Mac, so no release waits for them: start the **iPhone** workflow by hand (`gh workflow run ios.yml`).
 
 Every package with drawings must carry the Arphic licence and notices, and this repository must keep the source data and
 tools they were made with ([third-party record](THIRD_PARTY.md)).
