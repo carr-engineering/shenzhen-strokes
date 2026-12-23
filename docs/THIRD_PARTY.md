@@ -10,6 +10,7 @@ by this repository, rather than a generic third-party license list.
 | Component pieces and stroke membership (primary) | `parsimonhi/animCJK`, `5bcfadee2ecdea8f87bea22fef6985017b116191`, `dictionaryZhHans.txt`/`dictionaryZhHant.txt` "acjk" field | GNU LGPL (AnimCJK README "Licenses": all files other than graphics and SVGs) |
 | Component occurrence/decomposition metadata (fallback) | `skishore/makemeahanzi`, `618dbab8a8ddefb958763c8b4afbaa741a4460de`, `dictionary.txt` decomposition/matches | LGPL-3.0-or-later; upstream COPYING, LGPL and GPL, including Unicode/Unihan notice |
 | Sample-only Noto Sans SC | `google/fonts`, `2894aab31764f10f29c421bdfd2340d3b382d384`, `ofl/notosanssc/NotoSansSC[wght].ttf` | SIL OFL 1.1; sample font directory `OFL.txt` |
+| Site-only Figtree Black | Latin subset, `site/brand/figtree-black.woff2` | SIL OFL 1.1; [`OFL-1.1-Figtree.txt`](licenses/OFL-1.1-Figtree.txt) |
 
 The glyph dataset's Arphic license applies even though Hanzi Writer's JavaScript
 application uses MIT. Upstream Make Me a Hanzi COPYING states that graphics.txt
@@ -36,10 +37,18 @@ compared against all 9,574 enriched input records. Source and
 [`generate_stroke_data.py`](../tools/generate_stroke_data.py) are retained to allow
 inspection and modification of the distributed representation.
 
-Published `bundled-data` includes the notices; its `ios-data` and `web-data` ZIP
-classifiers include `strokes/` and `licenses/`. Native host applications and web
-hosts must preserve both. The Canvas npm package contains code without dataset
-files; separately deploying the web data carries its own license/source notices.
+The published drawings are `tools/fixtures/strokes.hzp`: these glyphs regenerated from shared parts, with rarer
+characters assembled from the parts of common ones ([NOTICE](../NOTICE), [DATA_PROVENANCE.md](../tools/DATA_PROVENANCE.md)).
+`bundled-data` (with its `ios-data` and `web-data` ZIP files), `@hanzi-animator/strokes` and the Flutter package include
+the file and all notices. `@hanzi-animator/core`, `canvas` and `react-native` hold code only; an app that adds the
+strokes must keep their notices.
+
+## Demo site
+
+`site/unihan.tsv` is made from the Unihan database of Unicode 18 (Unicode License v3,
+[`docs/licenses/Unicode-License-v3.txt`](licenses/Unicode-License-v3.txt)). The site also serves React, react-native-web
+and react-native-svg (MIT), and the engines of Flutter and Compose (BSD-3-Clause, Apache-2.0); their own notices
+are kept in the served files where their build tools put them. No published package contains any of these.
 
 ## Font source and modifications
 
@@ -68,7 +77,7 @@ python3 tools/subset_font.py
 The generator verifies the exact source/font-license checksums and fontTools
 version before replacing output; local verified `--source`/`--license` files can
 avoid downloading. The font is absent from published library modules, native
-samples and the standalone Canvas adapter.
+samples and the npm packages.
 
 ## Conceptual references
 

@@ -1,0 +1,14 @@
+{
+  "name": "hanzi-animator-js",
+  "private": true,
+  "type": "module",
+  "workspaces": ["strokes", "core", "canvas", "react-native"],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

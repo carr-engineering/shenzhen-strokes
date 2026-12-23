@@ -1,0 +1,27 @@
+# hanzi_animator
+
+Chinese stroke order animation and handwriting practice for Flutter. The strokes of 25,048 characters come with the
+package (1.2 MB), so it works offline. Plain Dart, with no other dependencies.
+[Try it](https://szstrokes.carr.engineering).
+
+```sh
+flutter pub add hanzi_animator
+```
+
+```dart
+import 'package:hanzi_animator/hanzi_animator.dart';
+
+HanziView(
+  '永',
+  size: 280,
+  start: HanziStart.quiz, // or HanziStart.play
+  onComplete: (totalMistakes, mistakesPerStroke) => print(totalMistakes),
+)
+```
+
+Pass a `HanziController` to play, pause, step, reveal, reset, start practice or show a hint. `HanziStyle` sets colours
+and pen widths, `AnimationOptions` the speed, and `RecognitionOptions(leniency: …)` how strict practice is.
+
+To read strokes without a widget: `final order = await HanziStrokes.instance.load('永');`
+
+The code is MIT. The drawings are under the Arphic Public License; the package adds both to Flutter's licence page.

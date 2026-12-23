@@ -26,7 +26,7 @@ struct HanziContentView: View {
     }
 
     private func runInstalledDataSmoke() {
-        let required = ["strokes/all.hzb", "licenses/Arphic-Public-License.txt", "licenses/makemeahanzi-LGPL.txt", "licenses/makemeahanzi-GPL.txt", "licenses/makemeahanzi-COPYING.txt"]
+        let required = ["strokes/strokes.hzp", "licenses/Arphic-Public-License.txt", "licenses/makemeahanzi-LGPL.txt", "licenses/makemeahanzi-GPL.txt", "licenses/makemeahanzi-COPYING.txt"]
         let missing = required.filter { !FileManager.default.fileExists(atPath: Bundle.main.bundlePath + "/" + $0) }
         guard missing.isEmpty else { writeSmokeResult("FAIL: Missing installed resources: " + missing.joined(separator: ", ")); return }
         MainViewControllerKt.runBundledDataSmokeTest { result in

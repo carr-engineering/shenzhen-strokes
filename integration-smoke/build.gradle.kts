@@ -75,14 +75,8 @@ subprojects {
                             check("licenses/$name" in entries) { "Missing $name in ${configuration.name}" }
                         }
                         check("strokes/manifest.json" in entries) { "Missing profile manifest" }
-                        if (configuration == iosData) {
-                            check("strokes/all.hzb" in entries) { "Missing iOS bundle data" }
-                        } else {
-                            check("strokes/index.txt" in entries) { "Missing web character index" }
-                            check(entries.count { it.endsWith(".hzb") } == 1024) { "Web profile must include 1,024 raw blocks" }
-                            check(entries.count { it.endsWith(".hzb.gz") } == 1024) { "Missing gzip HTTP sidecars" }
-                            check(entries.count { it.endsWith(".hzb.br") } == 1024) { "Missing Brotli HTTP sidecars" }
-                        }
+                        check("strokes/strokes.hzp" in entries) { "Missing the stroke file" }
+                        check(entries.none { it.endsWith(".hzb") }) { "Old archives must not be published" }
                     }
                 }
             }

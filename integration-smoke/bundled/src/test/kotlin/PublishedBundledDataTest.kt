@@ -7,7 +7,7 @@ class PublishedBundledDataTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val provider = BundledStrokeOrderProvider(scope)
-            assertEquals(9574, provider.availableCharacters().size)
+            assertTrue(provider.availableCharacters().size > 20_000)
             val first = assertNotNull(provider.strokeOrder("永"))
             assertTrue(first.supportsPractice)
             assertSame(first, provider.strokeOrder("永"))

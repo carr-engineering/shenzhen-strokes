@@ -32,7 +32,7 @@ LICENSE_URL = f"https://raw.githubusercontent.com/google/fonts/{SOURCE_COMMIT}/o
 SOURCE_SHA256 = "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
 LICENSE_SHA256 = "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
 FONTTOOLS_VERSION = "4.60.1"
-INDEX = ROOT / "bundled-data/src/webMain/resources/strokes/index.txt"
+INDEX = ROOT / "build/source-packs/webMain/resources/strokes/index.txt"
 OUTPUT_DIR = ROOT / "sample/src/wasmJsMain/composeResources/font"
 EXTRA_CHARS = "·×→←✓…—’"
 

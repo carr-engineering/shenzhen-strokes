@@ -170,6 +170,17 @@ class Pack:
         hit["strokes"] = [next(its[k]) for k in hit["owner"]]
         return hit
 
+    def characters(self):
+        out = []
+        for g, cp in enumerate(self.start):
+            r, prev = Reader(self.d, self.off[2][g], self.look), []
+            for i in range(min(self.group, self.n - g * self.group)):
+                if i:
+                    cp += r.cnt("gap") + 1
+                _, prev = self.recipe(r, prev, [])
+                out.append(chr(cp))
+        return out
+
     def recipe(self, r, prev, solos):
         n = r.cnt("parts") + 1
         op, parts, refs = OPS[r.sym("op")], [], []

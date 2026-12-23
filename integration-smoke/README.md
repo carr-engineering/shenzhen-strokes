@@ -33,4 +33,4 @@ Only `engineering.carr` is resolved from the supplied repository; other
 dependencies come from Google/Maven Central. Reports are in each consumer's
 `build/reports/runtime-dependencies.txt` and `build/reports/tests/`. This check
 exercises JVM publication consumption. Android APK, iOS embedding/simulator tests
-and JS/Wasm/Canvas distributions are separate CI jobs and release checks.
+and the npm and Flutter packages are separate CI jobs and release checks.

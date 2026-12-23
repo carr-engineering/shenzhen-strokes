@@ -23,5 +23,3 @@ private fun fetchBytes(url: String): Promise<BrowserByteView> = js(
 )
 
 public actual fun platformBundledDataSource(): StrokeDataSource = browserBundledDataSource()
-internal actual fun platformCacheConfig(): StrokeDataCacheConfig = StrokeDataCacheConfig.Web
-internal actual fun platformShardCount(): Int = 1024

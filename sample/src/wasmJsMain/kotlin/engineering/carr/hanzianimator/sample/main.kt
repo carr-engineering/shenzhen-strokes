@@ -5,7 +5,8 @@ import androidx.compose.ui.window.ComposeViewport
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    val embed = embedRequest()
     ComposeViewport {
-        SampleApp()
+        if (embed != null) Embed(embed) else SampleApp()
     }
 }

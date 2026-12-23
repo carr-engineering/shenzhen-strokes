@@ -21,15 +21,15 @@ kotlin {
     }
 }
 
-// The HZB1 stroke packs are generated from the pinned source corpus and not committed; every task
-// that packages resources first checks they exist (tools/prepare_bundled_data.sh creates them).
+// The stroke file is copied here from tools/fixtures/strokes.hzp and not committed; every task
+// that packages resources first checks it exists (tools/update_strokes.py writes it).
 val strokePackDirs = listOf("androidMain", "jvmMain", "iosMain", "webMain").map { file("src/$it/resources/strokes") }
 val checkStrokePacks = tasks.register("checkStrokePacks") {
     val dirs = strokePackDirs
     doLast {
         val missing = dirs.filter { !it.resolve("manifest.json").isFile }
         if (missing.isNotEmpty()) throw GradleException(
-            "Generated stroke packs are missing (${missing.joinToString { it.path }}): run tools/prepare_bundled_data.sh"
+            "The stroke file is missing (${missing.joinToString { it.path }}): run python3 tools/update_strokes.py"
         )
     }
 }

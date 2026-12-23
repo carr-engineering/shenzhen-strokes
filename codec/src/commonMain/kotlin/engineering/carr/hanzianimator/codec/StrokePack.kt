@@ -79,7 +79,7 @@ public class StrokePack(bytes: ByteArray) {
         partSize = IntArray(shared)
         partLabel = IntArray(shared)
         for (i in 0 until shared) {
-            partSize[i] = r.count(SIZE) + 1
+            partSize[i] = limit(r.count(SIZE) + 1, MAX_STROKES)
             partLabel[i] = r.count(LABEL)
         }
         val blocks = (count + perBlock - 1) / perBlock
@@ -109,7 +109,13 @@ public class StrokePack(bytes: ByteArray) {
     public fun strokeOrder(character: String): StrokeOrder? = read(character)?.order
 
     /** The character with both groupings of its strokes, or null if the pack lacks it. */
-    public fun read(character: String): PackedCharacter? {
+    public fun read(character: String): PackedCharacter? = try {
+        build(character)
+    } catch (failure: IndexOutOfBoundsException) {
+        throw IllegalArgumentException("Corrupt pack: index out of range", failure)
+    }
+
+    private fun build(character: String): PackedCharacter? {
         val cp = scalarCodePoint(character) ?: return null
         var low = 0
         var high = firstOf.size - 1
@@ -161,13 +167,13 @@ public class StrokePack(bytes: ByteArray) {
     }
 
     private fun recipe(r: Coder, before: IntArray, ownSizes: MutableList<Int>, wanted: Boolean): Recipe {
-        val n = r.count(PARTS) + 1
+        val n = limit(r.count(PARTS) + 1, MAX_STROKES)
         val op = r.symbol(OP)
         val parts = ArrayList<PartUse>(n)
         for (k in 0 until n) {
             val t = r.symbol(REF)
             if (t == 0) {
-                val size = r.count(SOLO) + 1
+                val size = limit(r.count(SOLO) + 1, MAX_STROKES)
                 parts += PartUse(ownSizes.size, -1, size, r.count(LABEL), null, null)
                 ownSizes += size
                 continue
@@ -179,7 +185,7 @@ public class StrokePack(bytes: ByteArray) {
             val weights = IntArray(partSize[ref]) { last = r.number(WEIGHTS + last.coerceIn(-2, 2) + 2); last }
             parts += PartUse(-1, ref, partSize[ref], label, box, weights)
         }
-        val total = parts.sumOf { it.size }
+        val total = limit(parts.sumOf { it.size }, MAX_STROKES)
         val owner = IntArray(total)
         if (r.symbol(MIXED) == 1) {
             for (i in 0 until total) owner[i] = r.symbol(OWNER)
@@ -191,7 +197,7 @@ public class StrokePack(bytes: ByteArray) {
         val radical = BooleanArray(total) { if (rad == 1) r.raw(1) == 1 else owner[it] == rad - 2 }
         val kids = r.count(KIDS)
         val plain = kids and 1 == 0
-        val childCount = kids / 2 + 1
+        val childCount = limit(kids / 2 + 1, MAX_STROKES)
         val of = IntArray(if (plain) n else total) { if (childCount == 1) 0 else r.symbol(KID) }
         val children = ArrayList<StrokeChild>(childCount)
         for (q in 0 until childCount) {
@@ -212,14 +218,14 @@ public class StrokePack(bytes: ByteArray) {
     private fun cluster(j: Int): Cluster {
         clusters[j]?.let { return it }
         val r = Coder(data, modelAt[j], tables)
-        val n = r.count(SHIFT)
+        val n = limit(r.count(SHIFT), 64)
         val mean = FloatArray(POINTS * 2)
         r.running(MEAN, mean, 0.5f)
         val guess = if (j >= clusterCount) null else DoubleArray(30) { r.number(GUESS) * if (it % 15 == 0) 0.25 else 1.0 / 512 }
         val classes = IntArray(n)
         val directions = Array(n) {
-            val shift = r.count(SHIFT)
-            classes[it] = AMOUNT + r.count(CLASS)
+            val shift = limit(r.count(SHIFT), 30)
+            classes[it] = AMOUNT + limit(r.count(CLASS), NEXT - AMOUNT - 1)
             FloatArray(POINTS * 2).also { d -> r.running(BASIS, d, 1f / (1 shl shift)) }
         }
         r.finish(modelAt[j + 1])
@@ -312,6 +318,10 @@ public class StrokePack(bytes: ByteArray) {
         private const val MAX_COUNT = 200000
     }
 }
+
+/** No real character comes near this; it keeps a hostile file from asking for huge arrays. */
+private const val MAX_STROKES = 255
+private fun limit(value: Int, most: Int): Int { require(value in 0..most) { "Corrupt pack: value out of range" }; return value }
 
 private const val SIDE = 32
 private const val SIDES = 64

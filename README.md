@@ -1,169 +1,66 @@
-# shenzhen-hanzi-animator
+<img src="site/brand/web/icon-192.png" alt="" width="96" align="right">
 
-Hanzi stroke animation and guided practice for Kotlin Multiplatform and browser
-Canvas. The headless engine, Compose adapter, JSON importer and bundled dataset
-are separate dependencies. The pinned dataset contains **9,574 characters**.
+# Shenzhen Strokes
 
-This repository is preparing version **0.1.0**. Coordinates below describe the
-publication configuration; availability on Maven Central/npm is not implied.
-See [validation and release steps](docs/RELEASING.md) for the checks required
-before publishing. This refactor intentionally breaks the previous API; use the
-[migration guide](docs/MIGRATION.md).
+Stroke order for **25,048 hanzi** in one **1.2 MB** file. Watch a character being written, or write it and have each
+stroke checked. For web, React Native, Flutter and Kotlin.
 
-## Choose your dependencies
+[![The character 永 drawn stroke by stroke, and characters coloured by their parts](docs/overview.png)](https://szstrokes.carr.engineering)
 
-All Maven artifacts use `engineering.carr` and version `0.1.0`. Add dependencies
-to `commonMain`; Gradle selects Android, JVM, iOS ARM64/simulator ARM64, JS or
-Wasm variants.
+**[Try it in your browser](https://szstrokes.carr.engineering)**
 
-| Artifact suffix (`shenzhen-hanzi-animator-…`) | Purpose and runtime dependencies |
-| --- | --- |
-| `core` | Immutable glyph geometry, animation, recognition and `StrokeSession`; Kotlin stdlib only |
-| `codec` | Validated indexed HZB1 decoder; core and stdlib only |
-| `json` | Optional Hanzi Writer JSON importer; core and kotlinx.serialization |
-| `data` | Application-supplied decoded byte source, bounded caches and concurrent loading; core, codec and coroutines |
-| `bundled-data` | Dataset and native/browser resource readers; data module |
-| `compose` | Canvas, controller, Foundation controls and composables; core, Compose UI/runtime/Foundation and coroutines |
-| `material3` | Optional Material color adapter and controls; Compose module and Material 3 |
+## Libraries
 
-The Compose artifact does not include a dataset, HTTP client, Material, generated
-Compose resources or a font. Android requires API 24+. The default bundled iOS
-Brotli reader requires iOS 15+ and Apple's system Compression framework.
-The tested compiler is Kotlin 2.4.10. Android consumers need a compatible D8/R8;
-see [the verified toolchain requirements](docs/r8-toolchain.md).
+| For | Package | Start here |
+| --- | --- | --- |
+| Web | `@hanzi-animator/canvas` | [js/canvas](js/canvas/README.md) |
+| React Native | `@hanzi-animator/react-native` | [js/react-native](js/react-native/README.md) |
+| Flutter | `hanzi_animator` | [flutter](flutter/README.md) |
+| Android, iOS, desktop and web with Compose | `engineering.carr:shenzhen-hanzi-animator-compose` | [docs/kotlin.md](docs/kotlin.md) |
+| JavaScript without a user interface | `@hanzi-animator/core` | [js/core](js/core/README.md) |
 
-```kotlin
-commonMain.dependencies {
-    implementation("engineering.carr:shenzhen-hanzi-animator-compose:0.1.0")
-    implementation("engineering.carr:shenzhen-hanzi-animator-bundled-data:0.1.0")
-    // Optional: shenzhen-hanzi-animator-material3 or shenzhen-hanzi-animator-json
-}
-```
+Version 0.1.0 is being prepared and is not on npm, pub.dev or Maven Central yet.
 
-## Compose example
+## Features
 
-Create one provider using an application-owned `CoroutineScope`, then pass it to
-your screen. Cancel that scope when its owning application/service shuts down.
-Use a `SupervisorJob` when unrelated requests should fail independently.
+- Plays a character stroke by stroke, with pause, step and speed.
+- Practice mode checks each stroke's shape, direction and order, and gives a hint after repeated mistakes.
+- Knows each character's parts, and colours the strokes by part.
+- Works offline. Characters are built when they are needed, not unpacked to disk.
+- On the web, a page with one character downloads about 140 KB of strokes instead of the whole file.
+- No telemetry, and no network use except the stroke file on the web. The core has no dependencies.
 
-```kotlin
-val dataScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-val provider = BundledStrokeOrderProvider(dataScope) // JVM/iOS/browser
-```
+## Compared with other projects
 
-On Android, supply the application AssetManager explicitly:
+| Project | For | Characters | Data size | Practice |
+| --- | --- | ---: | ---: | --- |
+| **Shenzhen Strokes** | Web, React Native, Flutter, Kotlin | **25,048** | **1.2 MB** | Yes |
+| [Hanzi Writer](https://github.com/chanind/hanzi-writer) | Web | 9,574 | 13.5 MB | Yes |
+| [hanzi-stroke-data](https://www.npmjs.com/package/@michaelledger/hanzi-stroke-data) | Data for Hanzi Writer | 12,536 | 18.6 MB | Through Hanzi Writer |
+| [AnimCJK](https://github.com/parsimonhi/animCJK) | SVG and data files | 10,838 | 55.6 MB | Not checked |
+| [KanjiVG](https://github.com/KanjiVG/kanjivg) | SVG files, Japanese | 6,713 | 30.4 MB | No, data only |
+| [taiwan-strokes](https://www.npmjs.com/package/taiwan-strokes) | Data files | 6,063 | 14.2 MB | No, data only |
 
-```kotlin
-val provider = BundledStrokeOrderProvider(
-    scope = dataScope,
-    source = androidBundledDataSource(applicationContext.assets),
-)
-```
+Sizes are for the complete data, checked in December 2026. AnimCJK and KanjiVG are measured uncompressed.
+Hanzi Writer is a smaller download for a page with one character, because each character is its own file.
 
-```kotlin
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import engineering.carr.hanzianimator.compose.HanziStrokePractice
-import engineering.carr.hanzianimator.data.StrokeOrderProvider
+**Limits:** one drawing per character, so no regional variants, and no kana. Rare characters are assembled from the
+parts of common ones. A script compares them with an open Kai font; most have not been checked by a person.
 
-@Composable
-fun Practice(provider: StrokeOrderProvider) {
-    HanziStrokePractice(
-        character = "永",
-        provider = provider,
-        modifier = Modifier,
-        onQuizComplete = { summary -> println(summary.totalMistakes) },
-        // Supply loading, missing and error slots for your application's UI.
-    )
-}
-```
+## Data sources
 
-`HanziStrokeAnimation` uses the same explicit provider. For custom screens, load
-an order and use `rememberStrokeOrderController`, `StrokeOrderCanvas`,
-`StrokeOrderControls` or the stateless `HanziGlyph`. Load errors and unavailable
-characters are distinct states; error slots receive a retry callback.
+| Data | Source | Licence |
+| --- | --- | --- |
+| Stroke shapes and order | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) through [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), from the Arphic fonts | Arphic Public License |
+| Parts of characters | [AnimCJK](https://github.com/parsimonhi/animCJK), Make Me a Hanzi, [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.HTML) and our corrections | LGPL and others, see [NOTICE](NOTICE) |
+| Readings and meanings (demo site only) | [Unihan](https://www.unicode.org/charts/unihan.html) | Unicode License v3 |
 
-`StrokeOrderDefaults.style()` is Material independent. The optional
-`MaterialStrokeOrderDefaults.style()` derives colors from `MaterialTheme`.
-Component colors identify a character's pieces in first-stroke order, including
-repeated labels: the radical is one piece and is never split, other components stay
-whole (tools/build_components.py). Unmapped strokes stay neutral; an empty palette
-restores radical coloring. Six distinct colors cover the bundled component metadata. Feedback
-messages and accessibility labels can be localized by the host.
+The code is [MIT](LICENSE). The drawings are not: apps that ship them must include the Arphic Public License, which
+comes with every package, and changed drawings must stay freely available.
 
-## Headless and custom data
+## Problems
 
-`StrokeOrder`, `StrokeOutline` and `GlyphPoint` contain render-ready geometry in
-a 1,024-unit square with a top-left origin and downward Y. Input collections and
-outline arrays are defensively copied. A `StrokeSession` owns playback and quiz
-state without Compose; the host supplies elapsed milliseconds and redraws after
-mutations. Import older JSON with the optional
-`StrokeOrderJson.parse(character, json)`; do not flip imported coordinates again.
+- A wrong stroke or a bug: [open an issue](https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/issues) and name the character.
+- A security problem: see [SECURITY.md](SECURITY.md).
 
-Use `BinaryStrokeOrderProvider(source, scope, cacheConfig, shardCount)` with your
-application's assets or network client. `StrokeDataSource.read` must return
-**decoded HZB1 bytes**, not gzip/Brotli bytes. Missing glyphs return `null`; source
-failures throw. Details and cache/lifetime examples are in
-[the migration guide](docs/MIGRATION.md).
-
-## Browser Canvas
-
-The standalone [`browser`](browser/README.md) adapter shares the Kotlin engine
-and exports an ES module with TypeScript declarations. It has no Compose,
-Skiko, Wasm, font or framework runtime. The dataset is separately deployed.
-
-```ts
-import {mountHanziPractice} from '@hanzi-animator/canvas';
-const practice = mountHanziPractice(document.querySelector('#practice')!, {
-  character: '永', data: {baseUrl: '/strokes/'},
-  onComplete: summary => console.log(summary.totalMistakes)
-});
-// Call practice.dispose() when removing the component.
-```
-
-Fetch `.hzb` URLs and let the web server negotiate their `.gz`/`.br` sidecars
-using `Content-Encoding` and `Vary: Accept-Encoding`. The browser exposes decoded
-bytes. Raw `.hzb` files also work without server compression. Typical compressed
-web blocks are about 7 KB; no full native archive is fetched by default.
-
-## Samples and validation
-
-The bundled stroke packs are generated, not committed. Prepare them once after cloning
-(Python 3.14 and Node 22; see [data provenance](tools/DATA_PROVENANCE.md)):
-
-```sh
-tools/prepare_bundled_data.sh
-```
-
-```sh
-./gradlew :sample:run                           # desktop
-./gradlew :androidApp:assembleRelease           # Android sample APK
-./gradlew :sample:wasmJsBrowserDevelopmentRun    # Compose web sample
-./gradlew :browser-engine:jsBrowserProductionLibraryDistribution
-cd browser && npm ci && npm run build && npm test && npm run demo
-```
-
-[`iosApp`](iosApp/README.md) embeds the sample framework and copies the iOS dataset
-into the application bundle. Native resources are described in
-[migration](docs/MIGRATION.md); they are not generated Compose resources.
-
-See [measured sizes and layout](docs/MEASUREMENTS.md),
-[data provenance](tools/DATA_PROVENANCE.md), [binary format](tools/BINARY_FORMAT.md),
-and [isolated publication consumer](integration-smoke/README.md). `PLAN.md` and
-`review-assets/` record earlier design work and are historical; current code and
-these module documents describe the refactor.
-
-## Attribution and distribution
-
-The Kotlin/TypeScript code is [MIT licensed](LICENSE). **The bundled glyph data
-is Arphic Public License data**, including the pinned hanzi-writer-data corpus;
-the Hanzi Writer application being MIT does not relicense those glyphs. Component
-metadata derives from AnimCJK (LGPL) and Make Me a Hanzi (LGPL-3.0-or-later). Complete Arphic,
-LGPL, GPL and upstream COPYING notices accompany the data and are available in
-[docs/licenses](docs/licenses). The enriched source corpus, pinned revisions,
-hashes and regeneration tools are retained in `tools/`.
-
-The Compose web sample alone includes a subset of Noto Sans SC under SIL OFL 1.1;
-it is not a dependency of the published library or Canvas adapter. See
-[NOTICE](NOTICE) and the [third-party record](docs/THIRD_PARTY.md) for provenance,
-modifications and license locations.
+To work on the code or update the strokes, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,16 @@
+name: hanzi_animator_example
+description: One character that plays or takes strokes.
+publish_to: none
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hanzi_animator:
+    path: ..
+  web: ^1.1.0
+
+flutter:
+  uses-material-design: false

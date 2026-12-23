@@ -1,0 +1,16 @@
+{
+  "name": "@hanzi-animator/core",
+  "version": "0.1.0",
+  "description": "Chinese character strokes from one small file: reader, stroke-order playback and handwriting practice, without any UI",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "LICENSE", "README.md"],
+  "scripts": { "build": "tsc -p tsconfig.json", "test": "node --test test/*.test.mjs", "prepack": "npm run build" },
+  "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp.git", "directory": "js/core" },
+  "keywords": ["hanzi", "chinese", "stroke-order", "handwriting", "kanji"],
+  "publishConfig": { "access": "public", "provenance": true }
+}

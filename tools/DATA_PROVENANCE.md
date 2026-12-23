@@ -1,6 +1,20 @@
-# Bundled stroke data provenance
+# Stroke data provenance
 
-The lossless HZB1 packs in `bundled-data/src/*Main/resources/strokes/` are generated
+## The stroke file
+
+`tools/fixtures/strokes.hzp` holds 25,048 characters in 1.16 MB ([format](strokepack/FORMAT.md)). Unlike the
+HZB1 packs below it is not lossless: its drawings are regenerated from shared parts by `tools/partgen/`, and
+stored within a few units of 1,024. `structure.tsv` is the one parts table; corrections go in
+`structure-decisions.tsv`. `compose.py` draws the characters, `structure.py check` and `check.py` verify them,
+then `strokepack/pack.py`, `check.py` and `parity.py` write and verify the pack. The intermediate library in
+`build/partgen/` is not committed; the reference fonts are read from outside this repository. `tools/update_strokes.py` puts the file into every package.
+
+## Source corpus and HZB1 packs
+
+The rest of this page is about the input of that work: the original drawings, and the lossless packs that the drawing tools and tests read.
+No package ships them.
+
+The lossless HZB1 packs in `build/source-packs/` are generated
 by `tools/generate_stroke_data.py`. The archived input is the current complete
 corpus, including occurrence-based component metadata, previously stored in the
 256 JSON/gzip shards. Generation never substitutes an older Git version.
@@ -33,7 +47,7 @@ custom inputs. Different compressor versions may alter encoded bytes while
 preserving identical decoded data; use the recorded versions for byte-identical
 release regeneration.
 
-## Licensing and modifications
+### Licensing and modifications
 
 The pinned **hanzi-writer-data glyph dataset is under the Arphic Public License**,
 not the MIT license used by Hanzi Writer's JavaScript application. Glyphs derive
@@ -49,7 +63,7 @@ and modification; regeneration instructions are below.
 Modifications are lossless binary encoding, the component layer (below), target
 compression profiles, and indexing. Stroke order and numeric geometry are preserved.
 
-## Component layer
+### Component layer
 
 Each character's pieces (the parts its strokes are coloured by), stroke memberships and radical
 strokes come from `tools/fixtures/component-units.json`, not from the corpus. The layer records a
@@ -87,12 +101,12 @@ python3 tools/build_components.py --check   # fail when the committed layer is o
 `generate_stroke_data.py` refuses a layer built from another corpus and records the layer's
 SHA-256 as `componentsSha256` in every profile manifest.
 
-## Regeneration and tests
+### Regeneration and tests
 
 Neither the packs nor the source corpus are committed. The corpus is pinned as the
 release asset [`stroke-source-d6db1e36`](https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/releases/tag/stroke-source-d6db1e36)
 (archive SHA-256 `04d7c735a9ebd3273915bbfd7798924643ad81c3f47991b9dd0fe3e0f64268f1`).
-Run this before building:
+Building the libraries does not need them. Run this before changing the generator:
 
 ```sh
 tools/prepare_bundled_data.sh            # download + verify the corpus, generate the packs if needed
@@ -101,8 +115,7 @@ python3 -m unittest discover -s tools -p test_generate_stroke_data.py
 
 It downloads and verifies the corpus and the AnimCJK files when they are missing, and runs
 `tools/generate_stroke_data.py` unless each profile's `manifest.json` already names this
-corpus and component layer (`--force` regenerates anyway). Any build task that packages resources fails with
-that instruction while the packs are missing. With the recorded tool versions, generation is
+corpus and component layer (`--force` regenerates anyway). With the recorded tool versions, generation is
 byte-identical to the packs that were previously committed.
 
 Generation validates the pinned source, then numerically decodes and compares
@@ -124,12 +137,3 @@ fetch then returns decoded HZB1 bytes. Do not explicitly request a sidecar and
 pass its compressed contents to the codec. Native compressed data deliberately
 uses opaque `.hzb` names to prevent Android asset processing from stripping a
 `.gz` suffix and decompressing the asset.
-
-## Stroke pack
-
-`tools/fixtures/strokes.hzp` holds 25,048 characters in 1.14 MB ([format](strokepack/FORMAT.md)). Unlike the
-HZB1 packs above it is not lossless: its drawings are regenerated from shared parts by `tools/partgen/`, and
-stored within a few units of 1,024. `structure.tsv` is the one parts table; corrections go in
-`structure-decisions.tsv`. `compose.py` draws the characters, `structure.py check` and `check.py` verify them,
-then `strokepack/pack.py`, `check.py` and `parity.py` write and verify the pack. The intermediate library in
-`build/partgen/` is not committed; the reference fonts are read from outside this repository.

@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
  * Draws characters from one stroke pack, each when it is asked for.
  *
  * The pack is read from [source] once, on first use, and stays in memory packed (about 1 MB for
- * 25,032 characters). Nothing is written to disk. [scope] belongs to the application; a failed
+ * 25,000 characters). Nothing is written to disk. [scope] belongs to the application; a failed
  * read is retried by the next request. The last [keep] characters stay decoded.
  */
 public class PackedStrokeOrderProvider(
@@ -55,6 +55,9 @@ public class PackedStrokeOrderProvider(
 
     /** Opens the pack ahead of the first character, for example while a screen loads. */
     public suspend fun warmUp() { pack() }
+
+    /** Forgets the decoded characters; the pack itself stays. */
+    public suspend fun clearCache(): Unit = state.withLock { recent.clear() }
 
     private suspend fun pack(): StrokePack {
         val work = state.withLock {

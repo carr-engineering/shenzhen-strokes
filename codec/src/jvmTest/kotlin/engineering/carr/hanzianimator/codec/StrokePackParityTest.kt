@@ -67,4 +67,22 @@ class StrokePackParityTest {
         }
         assertFailsWith<IllegalArgumentException> { StrokePack(bytes.copyOf(bytes.size - 9)) }
     }
+
+    @Test fun aHostileFileWithAValidChecksumIsRefusedOrDrawnWithinLimits() {
+        val random = kotlin.random.Random(7)
+        var refused = 0
+        var drawn = 0
+        repeat(300) { round ->
+            val bad = bytes.copyOf()
+            val where = listOf(20314, 70000, bytes.size - 4)[round % 3]
+            repeat(1 + random.nextInt(6)) { bad[4 + random.nextInt(where - 4)] = random.nextInt(256).toByte() }
+            val crc = java.util.zip.CRC32().apply { update(bad, 0, bad.size - 4) }.value.toInt()
+            for (i in 0..3) bad[bad.size - 4 + i] = (crc shr (24 - 8 * i)).toByte()
+            val pack = try { StrokePack(bad) } catch (e: RuntimeException) { refused++; return@repeat }
+            for (c in listOf("永", "龘", "的", "我")) try {
+                pack.read(c)?.let { assertTrue(it.order.strokeCount <= 255); drawn++ }
+            } catch (e: IllegalArgumentException) { refused++ }
+        }
+        assertTrue(refused > 50 && drawn > 50, "$refused refused, $drawn drawn")
+    }
 }

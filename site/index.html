@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shenzhen Strokes: stroke order for 25,048 hanzi</title>
+<meta name="description" content="Watch 25,048 Chinese characters being written, or write them and have each stroke checked. Open-source libraries for web, React Native, Flutter and Kotlin.">
+<link rel="canonical" href="https://szstrokes.carr.engineering/">
+<meta property="og:title" content="Shenzhen Strokes">
+<meta property="og:description" content="Stroke order for 25,048 hanzi. Web, React Native, Flutter and Kotlin.">
+<meta property="og:image" content="https://szstrokes.carr.engineering/overview.png">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preload" href="figtree-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#"><img src="icon.svg" alt="" width="44" height="44">Shenzhen Strokes</a>
+  <nav><a href="#libraries">Code</a><a href="#characters">Characters</a><a href="https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp">GitHub</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Stroke order for 25,048 hanzi</h1>
+      <p>Watch a character being written, or write it yourself and have each stroke checked.</p>
+      <p>One 1.2 MB file. Works offline.</p>
+      <p class="links"><a class="button" href="#characters">Browse characters</a><a href="#libraries">Get the code</a></p>
+    </div>
+    <div id="hero" class="player"></div>
+  </section>
+  <figure class="copybook">
+    <div id="copybook" role="img" aria-label="笔画 written one stroke at a time"></div>
+    <figcaption><b lang="zh">笔画</b> <i>bǐhuà</i>, the strokes of a character</figcaption>
+  </figure>
+
+  <section id="libraries">
+    <h2>Use it in your app</h2>
+    <p>Four libraries, same strokes, same checking. Try each one here.</p>
+    <div class="tabs" role="tablist" aria-label="Library"></div>
+    <div class="library">
+      <div><p id="library-note"></p><pre id="install"></pre><pre id="code"></pre></div>
+      <div id="library-player" class="player"></div>
+    </div>
+    <p class="notice">Not on npm, pub.dev or Maven Central yet. Watch <a href="https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp">GitHub</a> for the first release.</p>
+  </section>
+
+  <section id="characters">
+    <h2>All 25,048</h2>
+    <p><span class="mouse">Hover to play. Click to write.</span><span class="touch">Tap one to write it.</span></p>
+    <label class="search"><span>Find</span><input id="search" type="search" placeholder="永, yong or forever" autocomplete="off" spellcheck="false"></label>
+    <span id="found" role="status"></span>
+    <div id="grid" class="grid" tabindex="0" role="group" aria-label="Characters. Use the arrow keys to move and Enter to open."><div id="rows"></div></div>
+  </section>
+</main>
+<footer>
+  <p>Code is MIT. Drawings come from Make Me a Hanzi, under the Arphic Public License. Readings and meanings are from Unihan. <a href="licenses/NOTICE.txt">All sources</a></p>
+  <p><a href="https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/issues">Report a wrong stroke</a></p>
+</footer>
+
+<dialog id="details" aria-labelledby="details-title">
+  <button class="close" aria-label="Close">×</button>
+  <div class="details">
+    <div>
+      <div class="tabs small" role="tablist" aria-label="Library"></div>
+      <div id="details-player" class="player"></div>
+    </div>
+    <div>
+      <h2 id="details-title"></h2>
+      <p id="readings"></p>
+      <p id="meaning"></p>
+      <dl id="facts"></dl>
+      <h3>Parts</h3>
+      <div id="parts" class="parts"></div>
+      <div id="smallest"></div>
+    </div>
+  </div>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

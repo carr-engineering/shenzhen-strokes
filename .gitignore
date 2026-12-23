@@ -20,11 +20,11 @@ node_modules/
 __pycache__/
 *.pyc
 
-# Generated stroke packs and their downloaded source corpus (tools/prepare_bundled_data.sh)
+# Copies of tools/fixtures/strokes.hzp (tools/update_strokes.py)
 bundled-data/src/androidMain/resources/strokes/
 bundled-data/src/jvmMain/resources/strokes/
 bundled-data/src/iosMain/resources/strokes/
 bundled-data/src/webMain/resources/strokes/
-bundled-data/src/generation-summary.json
+# Downloaded sources (tools/prepare_bundled_data.sh)
 tools/fixtures/source-data.json.gz
 tools/fixtures/animcjk/

@@ -1,7 +1,7 @@
 shenzhen-hanzi-animator
 Copyright (c) 2026 Marcus Carr
 
-Kotlin and TypeScript implementation: MIT License (LICENSE).
+Kotlin, TypeScript and Dart implementation: MIT License (LICENSE).
 The bundled data and sample font have separate licenses described below.
 
 BUNDLED GLYPH DATA — ARPHIC PUBLIC LICENSE
@@ -54,7 +54,12 @@ Full notices accompany bundled-data resources in:
   bundled-data/src/commonMain/resources/licenses/makemeahanzi-LGPL.txt
   bundled-data/src/commonMain/resources/licenses/makemeahanzi-GPL.txt
 Copies are retained in docs/licenses/. Preserve these with redistributed data,
-including separately hosted browser shards and iOS application resources.
+including stroke files on a web server and iOS application resources.
+
+READINGS AND MEANINGS ON THE DEMO SITE — UNICODE LICENSE V3
+
+site/unihan.tsv is made from the Unihan database, Copyright 1991-2026 Unicode, Inc.
+No published package contains it. See docs/licenses/Unicode-License-v3.txt.
 
 SAMPLE FONT — SIL OPEN FONT LICENSE 1.1
 
@@ -64,7 +69,7 @@ Noto is a trademark of Google LLC.
 https://github.com/google/fonts/tree/main/ofl/notosanssc
 The subset retains dataset characters, ASCII and sample punctuation and pins
 the variable weight axis to Regular. The font is only in :sample's Wasm resources,
-not the published library or Canvas package. See the adjacent FONT-NOTICE.md
+not the published packages. See the adjacent FONT-NOTICE.md
 and docs/THIRD_PARTY.md for the source/provenance record and full license location.
 
 DESIGN REFERENCES

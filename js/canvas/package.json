@@ -1,0 +1,20 @@
+{
+  "name": "@hanzi-animator/canvas",
+  "version": "0.1.0",
+  "description": "Chinese stroke order animation and handwriting practice on a browser canvas",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./bundle": "./dist/hanzi-canvas.min.js"
+  },
+  "files": ["dist", "LICENSE", "README.md"],
+  "dependencies": { "@hanzi-animator/core": "0.1.0" },
+  "scripts": { "build": "tsc -p tsconfig.json && node scripts/bundle.mjs", "test": "node --test test/*.test.mjs", "demo": "node scripts/serve.mjs", "prepack": "npm run build" },
+  "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp.git", "directory": "js/canvas" },
+  "keywords": ["hanzi", "chinese", "stroke-order", "handwriting", "canvas"],
+  "publishConfig": { "access": "public", "provenance": true }
+}

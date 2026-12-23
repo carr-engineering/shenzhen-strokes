@@ -1,0 +1,21 @@
+name: hanzi_animator
+description: Chinese stroke order animation and handwriting practice for 25,000 characters, offline, from one 1.1 MB file.
+version: 0.1.0
+repository: https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp
+topics: [chinese, hanzi, handwriting, animation]
+
+environment:
+  sdk: ^3.4.0
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/strokes.hzp

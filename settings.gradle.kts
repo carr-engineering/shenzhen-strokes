@@ -39,4 +39,4 @@ plugins {
 
 include(":library")
 include(":sample")
-include(":core", ":codec", ":json", ":data", ":bundled-data", ":material3", ":browser-engine", ":androidApp")
+include(":core", ":codec", ":json", ":data", ":bundled-data", ":material3", ":androidApp")

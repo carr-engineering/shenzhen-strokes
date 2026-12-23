@@ -7,23 +7,24 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BundledDataIntegrityTest {
+    /** strokes.json travels with the data, so new drawings need no change here. */
+    private fun expectedCount() = javaClass.classLoader.getResourceAsStream("strokes/manifest.json")!!.bufferedReader().readText()
+        .let { Regex("\"characters\": (\\d+)").find(it)!!.groupValues[1].toInt() }
+
     @Test
     fun indexContainsTheFullDataset() = runTest {
         val provider = BundledStrokeOrderProvider(scope = this)
         val characters = provider.availableCharacters()
-        assertEquals(9574, characters.size)
-        assertEquals(9574, characters.toSet().size, "characters should be unique")
+        assertEquals(expectedCount(), characters.size)
+        assertEquals(characters.size, characters.toSet().size, "characters should be unique")
     }
 
     @Test
     fun everyBundledCharacterParses() = runTest {
-        // The decoded full archive is retained once; individual characters are decoded lazily.
         val provider = BundledStrokeOrderProvider(scope = this)
         val characters = provider.availableCharacters()
 
         var parsed = 0
-        var maxComponents = 0
-        var partiallyMapped = 0
         for (character in characters) {
             val order = provider.strokeOrder(character)
             assertNotNull(order, "no stroke order for $character")
@@ -31,37 +32,23 @@ class BundledDataIntegrityTest {
             val components = assertNotNull(order.components, "missing component metadata for $character")
             assertTrue(order.strokes.all { it.componentIndex == null || it.componentIndex in components.indices })
             assertEquals(components.indices.toSet(), order.strokes.mapNotNull { it.componentIndex }.toSet())
-            maxComponents = maxOf(maxComponents, order.componentCount)
-            if (order.strokes.any { it.componentIndex == null }) partiallyMapped++
+            assertTrue(order.strokes.none { it.componentIndex == null }, "a stroke of $character has no part")
             parsed++
         }
-        assertEquals(9574, parsed)
-        // The component layer maps every stroke; six palette colours cover the largest split.
-        assertEquals(5, maxComponents)
-        assertEquals(0, partiallyMapped)
+        assertEquals(expectedCount(), parsed)
     }
 
     @Test
-    fun knownCharactersHaveExpectedComponentOccurrences() = runTest {
+    fun repeatedAndSplitPartsKeepTheirStrokes() = runTest {
         val provider = BundledStrokeOrderProvider(scope = this)
-        // A radical is one piece, never split into the shapes it is drawn from.
-        val dry = assertNotNull(provider.strokeOrder("干"))
-        assertEquals(listOf("干"), dry.components)
-        assertEquals(listOf(0, 0, 0), dry.strokes.map { it.componentIndex })
-        assertEquals(setOf(0, 1, 2), dry.radicalStrokeIndexes)
-        // Repeated labels are distinct occurrences; other components stay whole (AnimCJK depth).
-        val grove = assertNotNull(provider.strokeOrder("林"))
-        assertEquals(listOf("木", "木"), grove.components)
-        assertEquals(List(4) { 0 } + List(4) { 1 }, grove.strokes.map { it.componentIndex })
-        val forest = assertNotNull(provider.strokeOrder("森"))
-        assertEquals(listOf("木", "林"), forest.components)
-        val listen = assertNotNull(provider.strokeOrder("聽"))
-        assertEquals(listOf("耳", "王", "𢛳"), listen.components)
-        // A component split around another keeps all its strokes: 赢's 贝 sits inside 𣎆.
-        val win = assertNotNull(provider.strokeOrder("赢"))
-        assertEquals(17, win.strokeCount)
-        assertEquals(listOf("𣎆", "贝"), win.components)
-        assertEquals(List(10) { 0 } + List(4) { 1 } + List(3) { 0 }, win.strokes.map { it.componentIndex })
+        val grove = assertNotNull(provider.character("林"))
+        assertEquals(listOf("木", "木"), grove.order.components)
+        assertEquals(List(4) { 0 } + List(4) { 1 }, grove.order.strokes.map { it.componentIndex })
+        assertEquals("⿰", grove.operator)
+        // 囗 is written around 玉 and closed last.
+        val country = assertNotNull(provider.strokeOrder("国"))
+        assertEquals(country.strokes.first().componentIndex, country.strokes.last().componentIndex)
+        assertEquals(2, country.strokes.map { it.componentIndex }.toSet().size)
     }
 
     @Test

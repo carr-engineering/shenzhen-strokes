@@ -4,7 +4,7 @@ Open `HanziAnimatorExample.xcodeproj`, select the shared `HanziAnimatorExample` 
 
 The first build phase runs `:sample:embedAndSignAppleFrameworkForXcode`; framework search paths point to Gradle's configuration/SDK-specific output. The static `HanziSample` framework supplies `MainViewControllerKt.MainViewController()`. Xcode user-script sandboxing is disabled for this build phase so Gradle can use its normal caches and outputs. Set `JAVA_HOME` to a JDK supported by the repository if Xcode cannot find it.
 
-The final build phase copies the generated iOS `strokes` directory and all data license files to the **application** bundle. `iosBundledDataSource` reads from `NSBundle.mainBundle`; copying assets into only the framework is insufficient. The iOS profile uses Apple's Brotli system decoder and requires iOS 15+. Preserve the license texts when integrating the bundled dataset. The Compose Gradle resource integration separately copies any shared UI resources. Android/iOS use system fonts; the larger bundled CJK sample font is restricted to web.
+The final build phase copies the generated iOS `strokes` directory and all data license files to the **application** bundle. `iosBundledDataSource` reads from `NSBundle.mainBundle`; copying assets into only the framework is insufficient.
 
 Command-line simulator build:
 

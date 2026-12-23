@@ -1,93 +1,38 @@
 package engineering.carr.hanzianimator.data
 
+import engineering.carr.hanzianimator.codec.PackedCharacter
 import engineering.carr.hanzianimator.core.StrokeOrder
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.async
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 /**
- * The full pinned dataset with target-specific lossless compression.
+ * The strokes that come with this library: about 25,000 characters in one 1.1 MB file.
  *
- * The application supplies [scope] and owns pending-load lifetime. Android must
- * supply [androidBundledDataSource] with its AssetManager; iOS/JVM/browser use
- * the platform source by default. Custom sources return decoded HZB1 bytes.
+ * The file is read once, on first use, and stays packed in memory; each character is built when it is
+ * asked for. The application supplies [scope] and owns it. Android must supply [androidBundledDataSource]
+ * with its AssetManager; iOS, JVM and browsers use the platform reader by default. The last [keep]
+ * characters stay decoded.
  */
 public class BundledStrokeOrderProvider(
     scope: CoroutineScope,
     source: StrokeDataSource = platformBundledDataSource(),
-    cacheConfig: StrokeDataCacheConfig = platformCacheConfig(),
-    shardCount: Int = platformShardCount(),
-    private val indexSource: StrokeDataSource = source,
+    keep: Int = 64,
 ) : StrokeOrderProvider {
-    private val provider = BinaryStrokeOrderProvider(source, scope, cacheConfig, shardCount)
-    private val scope = scope
-    private val unsharded = shardCount == 1
-    private val indexMutex = Mutex()
-    private var index: Deferred<Result<List<String>>>? = null
+    private val pack = PackedStrokeOrderProvider(source, scope, keep = keep)
 
-    override suspend fun strokeOrder(character: String): StrokeOrder? = provider.strokeOrder(character)
+    override suspend fun strokeOrder(character: String): StrokeOrder? = pack.strokeOrder(character)
 
-    /** A snapshot of all available Unicode characters in code-point order. */
-    public suspend fun availableCharacters(): List<String> {
-        val pending = indexMutex.withLock {
-            index ?: scope.async {
-                withContext(Dispatchers.Default) {
-                    runCatching {
-                        if (unsharded) provider.availableCharacters()
-                        else {
-                            val raw = indexSource.read("index.txt").decodeToString(throwOnInvalidSequence = true)
-                            splitCharacters(raw)
-                        }
-                    }
-                }
-            }.also { index = it }
-        }
-        val result = pending.await()
-        return try {
-            result.getOrThrow().toList()
-        } catch (failure: Throwable) {
-            indexMutex.withLock { if (index === pending) index = null }
-            throw failure
-        }
-    }
+    /** The character with both groupings of its strokes: by smallest part and by direct child. */
+    public suspend fun character(character: String): PackedCharacter? = pack.character(character)
 
-    public suspend fun randomCharacter(random: Random = Random.Default): String? {
-        val available = availableCharacters()
-        return if (available.isEmpty()) null else available[random.nextInt(available.size)]
-    }
+    /** All characters in code-point order. */
+    public suspend fun availableCharacters(): List<String> = pack.availableCharacters()
 
-    public suspend fun clearCache() {
-        provider.clearCache()
-        indexMutex.withLock { index = null }
-    }
+    public suspend fun randomCharacter(random: Random = Random.Default): String? = availableCharacters().randomOrNull(random)
+
+    /** Forgets the decoded characters; the packed file stays. */
+    public suspend fun clearCache(): Unit = pack.clearCache()
 }
 
 /** The default resource reader. Android applications should supply an explicit AssetManager reader. */
 public expect fun platformBundledDataSource(): StrokeDataSource
-
-internal expect fun platformCacheConfig(): StrokeDataCacheConfig
-internal expect fun platformShardCount(): Int
-
-internal fun splitCharacters(text: String): List<String> {
-    val characters = ArrayList<String>()
-    var index = 0
-    while (index < text.length) {
-        val first = text[index]
-        require(!first.isLowSurrogate()) { "Malformed character index" }
-        if (first.isHighSurrogate()) {
-            require(index + 1 < text.length && text[index + 1].isLowSurrogate()) { "Malformed character index" }
-            characters += text.substring(index, index + 2)
-            index += 2
-        } else {
-            characters += first.toString()
-            index++
-        }
-    }
-    require(characters.size == characters.toSet().size) { "Duplicate character index entries" }
-    return characters
-}

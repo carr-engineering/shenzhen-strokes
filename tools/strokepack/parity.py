@@ -12,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import read  # noqa: E402
-import recipe  # noqa: E402
 import shape  # noqa: E402
 
 
@@ -38,7 +37,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--every", type=int, default=400)
     a = ap.parse_args()
-    chars = sorted(recipe.drawings(), key=ord)[:: a.every]
+    chars = read.Pack(Path(a.pack).read_bytes()).characters()[:: a.every]
     with ProcessPoolExecutor(4) as pool:
         out = {k: v for d in pool.map(one, [(a.pack, chars[i::16]) for i in range(16)]) for k, v in d.items()}
     text = json.dumps(dict(sorted(out.items())), ensure_ascii=False, separators=(",", ":")).encode()
