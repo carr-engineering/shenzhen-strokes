@@ -50,7 +50,7 @@ jobs:
           npm run build
           npm test
           for package in data core web react-native; do
-            if npm view "@shenzhen-strokes/$package@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then echo "$package is there already"; else npm publish --workspace "$package"; fi
+            if npm view "@carr-engineering/shenzhen-strokes-$package@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then echo "$package is there already"; else npm publish --workspace "$package"; fi
           done
 
   pub:

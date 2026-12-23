@@ -1,4 +1,4 @@
-import { createHanziAnimator, createPackProvider, defaultStyle, outlinePath, strokeColor, type PackedCharacter } from '@shenzhen-strokes/web';
+import { createHanziAnimator, createPackProvider, defaultStyle, outlinePath, strokeColor, type PackedCharacter } from '@carr-engineering/shenzhen-strokes-web';
 import { libraries, type Library } from './libraries.js';
 import { createPlayer } from './player.js';
 

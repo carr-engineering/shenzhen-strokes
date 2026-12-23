@@ -1,5 +1,5 @@
 {
-  "name": "@shenzhen-strokes/react-native",
+  "name": "@carr-engineering/shenzhen-strokes-react-native",
   "version": "0.0.0",
   "description": "Chinese stroke order animation and handwriting practice for React Native",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@shenzhen-strokes/core": "0.0.0"
+    "@carr-engineering/shenzhen-strokes-core": "0.0.0"
   },
   "peerDependencies": {
     "react": ">=18",

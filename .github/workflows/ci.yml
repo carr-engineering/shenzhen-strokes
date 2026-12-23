@@ -50,7 +50,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-      - run: python3 ../strokes/update.py
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Stroke file, and the source drawings one test compares with
+        run: python3 ../strokes/update.py && ../strokes/tools/prepare_bundled_data.sh
       - name: Tests
         run: >-
           ./gradlew :core:jvmTest :codec:jvmTest :json:jvmTest :data:jvmTest

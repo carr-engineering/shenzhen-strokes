@@ -39,8 +39,8 @@ inspection and modification of the distributed representation.
 
 The published drawings are `strokes/strokes.hzp`: these glyphs regenerated from shared parts, with rarer
 characters assembled from the parts of common ones ([NOTICE](../NOTICE), [DATA_PROVENANCE.md](../strokes/tools/DATA_PROVENANCE.md)).
-`bundled-data` (with its `ios-data` and `web-data` ZIP files), `@shenzhen-strokes/data` and the Flutter package include
-the file and all notices. `@shenzhen-strokes/core`, `web` and `react-native` hold code only; an app that adds the
+`bundled-data` (with its `ios-data` and `web-data` ZIP files), `@carr-engineering/shenzhen-strokes-data` and the Flutter package include
+the file and all notices. `@carr-engineering/shenzhen-strokes-core`, `web` and `react-native` hold code only; an app that adds the
 strokes must keep their notices.
 
 ## Demo site

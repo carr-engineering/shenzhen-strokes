@@ -11,7 +11,7 @@ not in a public issue. Say which package and version, and how to reproduce it. F
   verified. A damaged file gives an error, never a crash or endless loop. Tests in Kotlin, JavaScript and Dart feed each
   reader hundreds of damaged files.
 - They run no code from data, and write no files.
-- `@shenzhen-strokes/core` and the Flutter package have no third-party dependencies. The web package needs only core;
+- `@carr-engineering/shenzhen-strokes-core` and the Flutter package have no third-party dependencies. The web package needs only core;
   the React Native package needs core and, from your app, `react-native-svg`. In December 2026 `npm audit` lists open
   advisories for the CSS helpers inside `react-native-svg`; our view does not use them.
 

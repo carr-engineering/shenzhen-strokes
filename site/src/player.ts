@@ -1,4 +1,4 @@
-import { createHanziAnimator, type HanziAnimator, type RecognitionStatus, type StrokeOrderProvider } from '@shenzhen-strokes/web';
+import { createHanziAnimator, type HanziAnimator, type RecognitionStatus, type StrokeOrderProvider } from '@carr-engineering/shenzhen-strokes-web';
 import { libraries, type Library } from './libraries.js';
 
 export type Mode = 'play' | 'quiz';

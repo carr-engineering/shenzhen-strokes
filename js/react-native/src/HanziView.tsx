@@ -4,7 +4,7 @@ import { ClipPath, Defs, G, Line, Path, Rect, Svg } from 'react-native-svg';
 import {
   defaultLightStyle, linePath, linePrefix, outlinePath, strokeColor, StrokeSession,
   type AnimationOptions, type AnimatorStyle, type Point, type RecognitionOptions, type RecognitionResult, type SessionState, type Stroke, type StrokeOrder, type StrokeOrderProvider,
-} from '@shenzhen-strokes/core';
+} from '@carr-engineering/shenzhen-strokes-core';
 
 export type LoadState = 'loading' | 'missing' | 'loaded' | 'error';
 

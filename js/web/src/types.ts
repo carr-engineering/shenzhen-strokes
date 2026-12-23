@@ -1,4 +1,4 @@
-import type { AnimationOptions, AnimatorStyle, PackProviderOptions, RecognitionOptions, RecognitionResult, SessionState, StrokeOrderProvider } from '@shenzhen-strokes/core';
+import type { AnimationOptions, AnimatorStyle, PackProviderOptions, RecognitionOptions, RecognitionResult, SessionState, StrokeOrderProvider } from '@carr-engineering/shenzhen-strokes-core';
 
 export interface AnimatorLabels { canvas: string; play: string; pause: string; previous: string; next: string; reveal: string; reset: string; quiz: string; hint: string; outline: string; loading: string; missing: string; error: string; retry: string; ready: string; complete: string; accepted: string; tryAgain: string; practiceUnavailable: string }
 export interface AnimatorOptions {

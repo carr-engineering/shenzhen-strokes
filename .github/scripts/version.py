@@ -51,7 +51,7 @@ def set_version(version):
             sys.exit(f"no version in {name}")
         path.write_text(new)
 
-    core = "@shenzhen-strokes/core"
+    core = "@carr-engineering/shenzhen-strokes-core"
     folders = json.loads((ROOT / "js/package.json").read_text())["workspaces"]
     lock_file = ROOT / "js/package-lock.json"
     lock = json.loads(lock_file.read_text())

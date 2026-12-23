@@ -1,5 +1,5 @@
 {
-  "name": "@shenzhen-strokes/core",
+  "name": "@carr-engineering/shenzhen-strokes-core",
   "version": "0.0.0",
   "description": "Chinese character strokes from one small file: reader, stroke-order playback and handwriting practice, without any UI",
   "license": "MIT",

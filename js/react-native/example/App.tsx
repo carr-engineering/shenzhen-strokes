@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPackProvider, HanziView, type HanziViewHandle } from '@shenzhen-strokes/react-native';
+import { createPackProvider, HanziView, type HanziViewHandle } from '@carr-engineering/shenzhen-strokes-react-native';
 
-// In an app: createStrokesProvider(() => import('@shenzhen-strokes/data/base64')). In a browser the file is fetched instead.
+// In an app: createStrokesProvider(() => import('@carr-engineering/shenzhen-strokes-data/base64')). In a browser the file is fetched instead.
 const provider = createPackProvider({ url: '../../strokes/strokes.hzp' });
 
 const request = () => {

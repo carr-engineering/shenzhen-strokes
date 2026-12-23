@@ -1,9 +1,9 @@
-import { createPackProvider, defaultStyle, StrokeSession } from '@shenzhen-strokes/core';
-import type { AnimatorStyle, Point, SessionState, StrokeOrder } from '@shenzhen-strokes/core';
+import { createPackProvider, defaultStyle, StrokeSession } from '@carr-engineering/shenzhen-strokes-core';
+import type { AnimatorStyle, Point, SessionState, StrokeOrder } from '@carr-engineering/shenzhen-strokes-core';
 import { defaultLabels } from './defaults.js';
 import { drawCharacter, strokePath } from './render.js';
 import type { AnimatorOptions, HanziAnimator, HanziPractice } from './types.js';
-export * from '@shenzhen-strokes/core';
+export * from '@carr-engineering/shenzhen-strokes-core';
 export * from './types.js';
 export { defaultLabels } from './defaults.js';
 

@@ -12,13 +12,13 @@ stroke checked. For web, React Native, Flutter and Kotlin.
 On a web page:
 
 ```sh
-npm install @shenzhen-strokes/web @shenzhen-strokes/data
+npm install @carr-engineering/shenzhen-strokes-web @carr-engineering/shenzhen-strokes-data
 ```
 
 ```ts
-import { createHanziAnimator } from '@shenzhen-strokes/web';
+import { createHanziAnimator } from '@carr-engineering/shenzhen-strokes-web';
 
-const hanzi = createHanziAnimator(canvas, { data: { url: '/strokes.hzp' } }); // the file from @shenzhen-strokes/data
+const hanzi = createHanziAnimator(canvas, { data: { url: '/strokes.hzp' } }); // the file from @carr-engineering/shenzhen-strokes-data
 await hanzi.setCharacter('永');
 hanzi.play();      // watch it
 hanzi.startQuiz(); // or write it
@@ -26,11 +26,11 @@ hanzi.startQuiz(); // or write it
 
 | For | Package | Guide |
 | --- | --- | --- |
-| Web | `@shenzhen-strokes/web` | [js/web](js/web/README.md) |
-| React Native | `@shenzhen-strokes/react-native` | [js/react-native](js/react-native/README.md) |
+| Web | `@carr-engineering/shenzhen-strokes-web` | [js/web](js/web/README.md) |
+| React Native | `@carr-engineering/shenzhen-strokes-react-native` | [js/react-native](js/react-native/README.md) |
 | Flutter | `shenzhen_strokes` | [flutter](flutter/README.md) |
 | Kotlin: Android, iOS, desktop and web with Compose | `engineering.carr:shenzhen-strokes-compose` | [docs/kotlin.md](docs/kotlin.md) |
-| JavaScript without a user interface | `@shenzhen-strokes/core` | [js/core](js/core/README.md) |
+| JavaScript without a user interface | `@carr-engineering/shenzhen-strokes-core` | [js/core](js/core/README.md) |
 
 The packages are not on npm, pub.dev or Maven Central yet. Versions are dates: `2026.1223.1` is the first release of
 23 December 2026. Pin an exact version; [release notes](https://github.com/carr-engineering/shenzhen-strokes/releases)

@@ -1,16 +1,16 @@
-# @shenzhen-strokes/web
+# @carr-engineering/shenzhen-strokes-web
 
 Chinese stroke order animation and handwriting practice on a canvas, for any website. About 14 KB of code.
 [Try it](https://strokes.carr.engineering).
 
 ```sh
-npm install @shenzhen-strokes/web @shenzhen-strokes/data
+npm install @carr-engineering/shenzhen-strokes-web @carr-engineering/shenzhen-strokes-data
 ```
 
-Put `strokes.hzp` from `@shenzhen-strokes/data` where your site can serve it. Then draw on your own canvas:
+Put `strokes.hzp` from `@carr-engineering/shenzhen-strokes-data` where your site can serve it. Then draw on your own canvas:
 
 ```ts
-import { createHanziAnimator } from '@shenzhen-strokes/web';
+import { createHanziAnimator } from '@carr-engineering/shenzhen-strokes-web';
 
 const hanzi = createHanziAnimator(document.querySelector('canvas')!, {
   data: { url: '/strokes.hzp' },
@@ -25,7 +25,7 @@ hanzi.dispose();   // when you remove the canvas
 Or let the package make the canvas and its buttons:
 
 ```ts
-import { mountHanziPractice } from '@shenzhen-strokes/web';
+import { mountHanziPractice } from '@carr-engineering/shenzhen-strokes-web';
 
 mountHanziPractice(document.querySelector('#practice')!, {
   character: '永',

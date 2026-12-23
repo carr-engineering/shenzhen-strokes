@@ -1,7 +1,7 @@
 {
-  "name": "@shenzhen-strokes/data",
+  "name": "@carr-engineering/shenzhen-strokes-data",
   "version": "0.0.0",
-  "description": "Stroke-order drawings of 25,000 Chinese characters in one 1.2 MB file, for the @shenzhen-strokes packages",
+  "description": "Stroke-order drawings of 25,000 Chinese characters in one 1.2 MB file, for the Shenzhen Strokes packages",
   "license": "SEE LICENSE IN NOTICE",
   "type": "module",
   "sideEffects": false,

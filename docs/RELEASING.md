@@ -26,7 +26,7 @@ Each needs its owner's account, once.
 
 | | npm | pub.dev | Maven Central |
 | --- | --- | --- | --- |
-| Packages | `@shenzhen-strokes/data`, `core`, `web`, `react-native` | `shenzhen_strokes` | `engineering.carr:shenzhen-strokes-…`, 7 modules |
+| Packages | `@carr-engineering/shenzhen-strokes-data`, `core`, `web`, `react-native` | `shenzhen_strokes` | `engineering.carr:shenzhen-strokes-…`, 7 modules |
 | Stored password | None | None | Access token and signing key |
 | First version | By hand | By hand | By the workflow |
 | Variable | `PUBLISH_NPM` | `PUBLISH_PUB` | `PUBLISH_MAVEN` |
@@ -41,7 +41,7 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 **npm**
 
-1. Create the organisation `shenzhen-strokes` on npmjs.com.
+1. Create the organisation `carr-engineering` on npmjs.com.
 2. In `js/`: `npm login`, `npm ci && npm run build`, then
    `npm publish --provenance=false --workspace data --workspace core --workspace web --workspace react-native`.
 3. In each package's settings add a trusted publisher: GitHub Actions, `carr-engineering/shenzhen-strokes`, workflow
@@ -49,8 +49,9 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 **pub.dev**
 
-1. In `flutter/`: `flutter pub publish`, signed in with a Google account.
-2. On the package's Admin page switch on publishing from GitHub Actions: repository `carr-engineering/shenzhen-strokes`,
+1. On pub.dev create the publisher `carr.engineering`; Google Search Console proves that you own the domain.
+2. In `flutter/`: `flutter pub publish`, signed in with the same Google account. Then move the package to the publisher.
+3. On the package's Admin page switch on publishing from GitHub Actions: repository `carr-engineering/shenzhen-strokes`,
    tag pattern `v{{version}}`, environment `pub.dev`. Tick `workflow_dispatch` events; `push` events aren't needed.
 
 **Maven Central**

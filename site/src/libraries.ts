@@ -6,11 +6,11 @@ export const libraries: Record<Library, { name: string; note: string; install: s
   web: {
     name: 'Web', size: '',
     note: 'TypeScript on a canvas, about 14 KB of code. A page that shows one character downloads about 140 KB of strokes, not the whole file.',
-    install: 'npm install @shenzhen-strokes/web @shenzhen-strokes/data',
-    code: `import { createHanziAnimator } from '@shenzhen-strokes/web';
+    install: 'npm install @carr-engineering/shenzhen-strokes-web @carr-engineering/shenzhen-strokes-data',
+    code: `import { createHanziAnimator } from '@carr-engineering/shenzhen-strokes-web';
 
 const hanzi = createHanziAnimator(canvas, {
-  data: { url: '/strokes.hzp' }, // from @shenzhen-strokes/data
+  data: { url: '/strokes.hzp' }, // from @carr-engineering/shenzhen-strokes-data
   onComplete: ({ totalMistakes }) => console.log(totalMistakes),
 });
 
@@ -21,11 +21,11 @@ hanzi.startQuiz(); // or write it`,
   'react-native': {
     name: 'React Native', size: SIZES['react-native']!,
     note: 'One component on react-native-svg. No native code of its own, so it also runs in Expo Go.',
-    install: 'npm install @shenzhen-strokes/react-native @shenzhen-strokes/data react-native-svg',
-    code: `import { HanziView, createStrokesProvider } from '@shenzhen-strokes/react-native';
+    install: 'npm install @carr-engineering/shenzhen-strokes-react-native @carr-engineering/shenzhen-strokes-data react-native-svg',
+    code: `import { HanziView, createStrokesProvider } from '@carr-engineering/shenzhen-strokes-react-native';
 
 const strokes = createStrokesProvider(
-  () => import('@shenzhen-strokes/data/base64'),
+  () => import('@carr-engineering/shenzhen-strokes-data/base64'),
 );
 
 <HanziView

@@ -1,4 +1,4 @@
-import { linePrefix, strokeColor, type AnimatorStyle, type Point, type SessionState, type Stroke, type StrokeOrder } from '@shenzhen-strokes/core';
+import { linePrefix, strokeColor, type AnimatorStyle, type Point, type SessionState, type Stroke, type StrokeOrder } from '@carr-engineering/shenzhen-strokes-core';
 export function strokePath(stroke: Stroke): Path2D {
   const path = new Path2D(); let offset = 0;
   for (const command of stroke.commands) {
