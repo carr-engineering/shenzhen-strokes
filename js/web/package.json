@@ -13,7 +13,7 @@
   },
   "files": ["dist", "LICENSE", "README.md"],
   "dependencies": { "@carr-engineering/shenzhen-strokes-core": "0.0.0" },
-  "scripts": { "build": "tsc -p tsconfig.json && node scripts/bundle.mjs", "test": "node --test test/*.test.mjs", "demo": "node scripts/serve.mjs", "prepack": "npm run build" },
+  "scripts": { "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/bundle.mjs", "test": "node --test test/*.test.mjs", "demo": "node scripts/serve.mjs", "prepack": "npm run build" },
   "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git", "directory": "js/web" },
   "keywords": ["hanzi", "chinese", "stroke-order", "handwriting", "canvas"],
   "publishConfig": { "access": "public" }

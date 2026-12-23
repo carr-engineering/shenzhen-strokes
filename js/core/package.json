@@ -9,7 +9,7 @@
   "types": "./dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "files": ["dist", "LICENSE", "README.md"],
-  "scripts": { "build": "tsc -p tsconfig.json", "test": "node --test test/*.test.mjs", "prepack": "npm run build" },
+  "scripts": { "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json", "test": "node --test test/*.test.mjs", "prepack": "npm run build" },
   "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git", "directory": "js/core" },
   "keywords": ["hanzi", "chinese", "stroke-order", "handwriting", "kanji"],
   "publishConfig": { "access": "public" }
