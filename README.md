@@ -1,6 +1,4 @@
-<img src="site/brand/web/icon-192.png" alt="" width="96" align="right">
-
-# Shenzhen Strokes
+<h1><img src="site/brand/icon-rounded.svg" alt="" width="60" align="center">&nbsp; Shenzhen Strokes</h1>
 
 Stroke order for **25,048 hanzi** in one **1.2 MB** file. Watch a character being written, or write it and have each
 stroke checked. For web, React Native, Flutter and Kotlin.
