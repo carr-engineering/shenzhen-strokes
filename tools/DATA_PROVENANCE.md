@@ -127,7 +127,7 @@ uses opaque `.hzb` names to prevent Android asset processing from stripping a
 
 ## Stroke pack
 
-`tools/fixtures/strokes.hzp` holds 25,032 characters in 1.14 MB ([format](strokepack/FORMAT.md)). Unlike the
+`tools/fixtures/strokes.hzp` holds 25,048 characters in 1.14 MB ([format](strokepack/FORMAT.md)). Unlike the
 HZB1 packs above it is not lossless: its drawings are regenerated from shared parts by `tools/partgen/`, and
 stored within a few units of 1,024. `structure.tsv` is the one parts table; corrections go in
 `structure-decisions.tsv`. `compose.py` draws the characters, `structure.py check` and `check.py` verify them,
