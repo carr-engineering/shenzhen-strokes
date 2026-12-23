@@ -4,8 +4,7 @@
 name: Publish
 
 on:
-  push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch: # started by release.yml, on the release's tag
 
 permissions:
   contents: read
@@ -16,14 +15,16 @@ concurrency:
 
 jobs:
   guard:
-    name: Tag is on main
+    name: A release tag on main
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: |
+          [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]{4}\.[0-9]{3,4}\.[0-9]+$ ]] || { echo "::error::Run this on a release tag"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
   npm:
     name: npm

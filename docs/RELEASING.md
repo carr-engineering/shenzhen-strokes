@@ -7,8 +7,8 @@ Push to `main`. [release.yml](../.github/workflows/release.yml) then:
    fails, it puts the site before back;
 3. if a package changed, adds a tag and a GitHub release. A change to the site, the docs or the examples updates only the site.
 
-The tag starts [publish.yml](../.github/workflows/publish.yml), which sends the packages to the registries that are
-switched on. If one fails, run that job again: it skips what is already there.
+It then starts [publish.yml](../.github/workflows/publish.yml) on that tag, which sends the packages to the registries that are
+switched on. If one fails, or you switch one on later, start that workflow again on the tag: it skips what is already there.
 
 A published version can't be replaced. To fix one, push the fix; it gets the next number.
 
@@ -51,7 +51,7 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 1. In `flutter/`: `flutter pub publish`, signed in with a Google account.
 2. On the package's Admin page switch on publishing from GitHub Actions: repository `carr-engineering/shenzhen-strokes`,
-   tag pattern `v{{version}}`, environment `pub.dev`.
+   tag pattern `v{{version}}`, environment `pub.dev`. Tick `workflow_dispatch` events; `push` events aren't needed.
 
 **Maven Central**
 
@@ -63,14 +63,10 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 Then remove "not on npm…" from the main README. The site changes by itself.
 
-## The site's keys
+## The site's key
 
-Two repository secrets, each limited to one job. Without the first, the workflow tests and stops there.
-
-- `SITE_DEPLOY_KEY` signs in to the server as `strokes-deploy`, which can only upload a site and switch to it
-  ([strokes-deploy](../site/server/strokes-deploy)).
-- `TAG_KEY` is a deploy key of this repository with write access. GitHub starts no workflow for a tag that a workflow
-  pushed with its own token, so the tag needs this key.
+The secret `SITE_DEPLOY_KEY` signs in to the server as `strokes-deploy`, which can only upload a site and switch to it
+([strokes-deploy](../site/server/strokes-deploy)). Without it the workflow tests and stops there.
 
 ## Not covered by the tests
 

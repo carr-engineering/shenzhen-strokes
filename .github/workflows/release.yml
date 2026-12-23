@@ -1,6 +1,6 @@
 # Every push to main: test everything, update https://strokes.carr.engineering, and, if a package changed, make a release.
 # The version is the date and the day's number, such as 2026.1223.1 (.github/scripts/version.py).
-# The tag it pushes starts publish.yml, which sends the packages to npm, pub.dev and Maven Central.
+# It then starts publish.yml on the new tag, which sends the packages to npm, pub.dev and Maven Central.
 name: Release
 
 on:
@@ -83,6 +83,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write
     env:
       TAG: v${{ needs.version.outputs.version }}
       PREVIOUS: ${{ needs.version.outputs.previous }}
@@ -91,8 +92,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-          # GitHub starts no workflow for a tag pushed with its own token, so the tag needs this key.
-          ssh-key: ${{ secrets.TAG_KEY }}
       - name: Tag
         run: git tag "$TAG" "$GITHUB_SHA" && git push origin "refs/tags/$TAG"
       - name: GitHub release
@@ -104,3 +103,6 @@ jobs:
           } > notes.md
           (cd strokes && sha256sum strokes.hzp) > SHA256SUMS
           gh release create "$TAG" --verify-tag --title "${TAG#v}" --notes-file notes.md strokes/strokes.hzp NOTICE SHA256SUMS
+      - name: Send the packages out
+        # A tag pushed with GitHub's own token starts no workflow, so start it here.
+        run: gh workflow run publish.yml --ref "$TAG"
