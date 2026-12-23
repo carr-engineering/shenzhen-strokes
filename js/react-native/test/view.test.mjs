@@ -15,7 +15,7 @@ const run = ms => act(async () => { for (const end = clock + ms; clock < end;) {
 
 let rn, bytes;
 before(async () => {
-  bytes = new Uint8Array(await readFile(new URL('../../../tools/fixtures/strokes.hzp', import.meta.url)));
+  bytes = new Uint8Array(await readFile(new URL('../../../strokes/strokes.hzp', import.meta.url)));
   const out = new URL('./.view.bundle.mjs', import.meta.url).pathname;
   const stub = names => names.map(n => `export const ${n} = '${n}';`).join('');
   await build({entryPoints: [new URL('../dist/index.js', import.meta.url).pathname], outfile: out, bundle: true, format: 'esm', external: ['react', 'react/*'], logLevel: 'error', plugins: [{name: 'stubs', setup(b) {

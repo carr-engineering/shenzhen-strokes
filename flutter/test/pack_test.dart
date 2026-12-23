@@ -4,10 +4,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hanzi_animator/hanzi_animator.dart';
+import 'package:shenzhen_strokes/shenzhen_strokes.dart';
 
 final bytes = File('assets/strokes.hzp').readAsBytesSync();
-dynamic fixture(String name) => jsonDecode(utf8.decode(gzip.decode(File('../tools/fixtures/$name').readAsBytesSync())));
+dynamic fixture(String name) => jsonDecode(utf8.decode(gzip.decode(File('../strokes/fixtures/$name').readAsBytesSync())));
 List<double> doubles(dynamic v) => [for (final n in v as List) (n as num).toDouble()];
 List<Offset> points(dynamic v) {
   final d = doubles(v);

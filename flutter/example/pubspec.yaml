@@ -1,4 +1,4 @@
-name: hanzi_animator_example
+name: shenzhen_strokes_example
 description: One character that plays or takes strokes.
 publish_to: none
 
@@ -8,7 +8,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  hanzi_animator:
+  shenzhen_strokes:
     path: ..
   web: ^1.1.0
 

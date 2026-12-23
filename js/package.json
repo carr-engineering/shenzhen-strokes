@@ -1,8 +1,8 @@
 {
-  "name": "hanzi-animator-js",
+  "name": "shenzhen-strokes-js",
   "private": true,
   "type": "module",
-  "workspaces": ["strokes", "core", "canvas", "react-native"],
+  "workspaces": ["data", "core", "web", "react-native"],
   "scripts": {
     "build": "npm run build --workspaces",
     "test": "npm test --workspaces"

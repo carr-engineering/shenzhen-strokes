@@ -1,10 +1,10 @@
 node_modules/
 dist/
 *.tgz
-# written by tools/update_strokes.py
-strokes/strokes.hzp
-strokes/info.json
-strokes/base64.js
-strokes/NOTICE
-strokes/licenses/
+# written by strokes/update.py
+data/strokes.hzp
+data/info.json
+data/base64.js
+data/NOTICE
+data/licenses/
 */LICENSE

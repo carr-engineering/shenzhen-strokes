@@ -1,1 +1,1 @@
-{ "extends": "../js/tsconfig.base.json", "compilerOptions": { "noEmit": true, "lib": ["ES2022", "DOM", "DOM.Iterable"], "baseUrl": ".", "paths": { "@hanzi-animator/*": ["../js/node_modules/@hanzi-animator/*"] } }, "include": ["src"] }
+{ "extends": "../js/tsconfig.base.json", "compilerOptions": { "noEmit": true, "lib": ["ES2022", "DOM", "DOM.Iterable"], "baseUrl": ".", "paths": { "@shenzhen-strokes/*": ["../js/node_modules/@shenzhen-strokes/*"] } }, "include": ["src"] }

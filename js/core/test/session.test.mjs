@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {StrokeSession} from '../dist/index.js';
 import {recognitionConfig, recognize} from '../dist/recognizer.js';
 
-const rows = JSON.parse(gunzipSync(await readFile(new URL('../../../tools/fixtures/session-parity.json.gz', import.meta.url))));
+const rows = JSON.parse(gunzipSync(await readFile(new URL('../../../strokes/fixtures/session-parity.json.gz', import.meta.url))));
 const points = flat => Array.from({length: flat.length / 2}, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
 const orderOf = row => ({character: row.character, components: null, supportsPractice: true, strokes: row.medians.map(m => ({commands: [], coordinates: [], median: points(m), isRadical: false, componentIndex: null}))});
 const order = orderOf(rows.find(r => r.character === '永')), good = order.strokes.map(s => s.median);

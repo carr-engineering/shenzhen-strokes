@@ -1,7 +1,7 @@
 # Android R8 and Kotlin metadata compatibility
 
 The release sample pins **R8 9.1.56** through `pluginManagement.buildscript` in
-`settings.gradle.kts`. Its Android Gradle plugin remains 9.0.1 and its Gradle
+`kotlin/settings.gradle.kts`. Its Android Gradle plugin remains 9.0.1 and its Gradle
 wrapper remains 9.1.0. This focused override fixes metadata parsing without
 suppressing warnings or changing Kotlin code.
 
@@ -15,9 +15,9 @@ Running release minification with `--info` exposed the underlying errors. These
 classes had valid Kotlin metadata version **2.4.0**, while the embedded compiler
 accepted at most **2.3.0**:
 
-- `engineering.carr.hanzianimator.compose.StrokeOrderCanvasKt$StrokeOrderCanvas$inputModifier$1$1`
-- `engineering.carr.hanzianimator.data.BundledDataSource_androidKt$platformBundledDataSource$1`
-- `engineering.carr.hanzianimator.data.BundledDataSource_androidKt$androidBundledDataSource$1`
+- `engineering.carr.strokes.compose.StrokeOrderCanvasKt$StrokeOrderCanvas$inputModifier$1$1`
+- `engineering.carr.strokes.data.BundledDataSource_androidKt$platformBundledDataSource$1`
+- `engineering.carr.strokes.data.BundledDataSource_androidKt$androidBundledDataSource$1`
 
 The classes were not malformed source output. An independent scan using R8
 9.1.29's metadata reader accepted the project and cached runtime metadata,
@@ -27,7 +27,7 @@ On 2026-10-12, the APK/AAB release build succeeded with the override. The new
 mapping header confirmed `compiler_version: 9.1.56`, and the complete `--info`
 log contained **no Kotlin metadata errors or warnings**. Evidence artifacts are
 `build/android-final.log` and
-`androidApp/build/outputs/mapping/release/mapping.txt`; both are build outputs.
+`kotlin/examples/android/build/outputs/mapping/release/mapping.txt`; both are build outputs.
 
 ## Consumer requirements
 

@@ -1,5 +1,5 @@
 @font-face { font-family: Figtree; font-weight: 900; font-display: swap; src: url(figtree-black.woff2) format("woff2"); }
-:root { --paper: #FFFFFF; --card: #FFFFFF; --ink: #1F2D26; --soft: #55645B; --line: #BFD9C6; --faint: #E3EFE6; --green: #2F6B4A; --ochre: #A9722B; --cell: 68px; color-scheme: light; }
+:root { --paper: #FFFFFF; --card: #FFFFFF; --ink: #1F2D26; --soft: #55645B; --line: #BFD9C6; --faint: #E3EFE6; --green: #2F6B4A; --ochre: #A9722B; --red: #C23B2A; --cell: 68px; color-scheme: light; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -15,6 +15,13 @@ h1 { font-size: clamp(40px, 6.4vw, 72px); line-height: 1.02; letter-spacing: -.0
 h2 { font: 900 34px/1.1 Figtree, system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 8px; }
 h3 { font-size: 17px; margin: 24px 0 8px; }
 p { margin: 0 0 16px; max-width: 62ch; }
+/* Circled in red, as a teacher marks a good character in a copybook. */
+.size { display: flex; align-items: center; gap: 26px; margin: 28px 0 30px; }
+.size strong { position: relative; padding: 20px 34px; font: 900 40px/1 Figtree, system-ui, sans-serif; letter-spacing: -.01em; white-space: nowrap; }
+.size svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.size path { fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; animation: circle .9s .5s ease-in-out backwards; }
+@keyframes circle { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) { .size path { animation: none; } }
 .links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 button, .button { font: inherit; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
 .button { display: inline-flex; align-items: center; background: var(--green); border-color: var(--green); color: #fff; text-decoration: none; }

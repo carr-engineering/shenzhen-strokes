@@ -1,6 +1,6 @@
 {
-  "name": "@hanzi-animator/react-native",
-  "version": "0.1.0",
+  "name": "@shenzhen-strokes/react-native",
+  "version": "0.0.0",
   "description": "Chinese stroke order animation and handwriting practice for React Native",
   "license": "MIT",
   "type": "module",
@@ -19,7 +19,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@hanzi-animator/core": "0.1.0"
+    "@shenzhen-strokes/core": "0.0.0"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -42,7 +42,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp.git",
+    "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git",
     "directory": "js/react-native"
   },
   "keywords": [

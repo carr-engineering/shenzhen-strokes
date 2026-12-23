@@ -9,7 +9,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 const site = path.dirname(fileURLToPath(import.meta.url)), root = path.dirname(site), dist = path.join(site, 'dist');
 const { build } = createRequire(path.join(root, 'js/package.json'))('esbuild');
 // A demo whose own build is gone is taken over from the last site build; only its strokes are renewed.
-const demos = { flutter: 'flutter/example/build/web', kotlin: 'sample/build/dist/wasmJs/productionExecutable' }, kept = path.join(site, '.demos');
+const demos = { flutter: 'flutter/example/build/web', kotlin: 'kotlin/examples/shared/build/dist/wasmJs/productionExecutable' }, kept = path.join(site, '.demos');
 const there = file => access(file).then(() => true, () => false);
 await mkdir(kept, { recursive: true });
 for (const [name, from] of Object.entries(demos)) {
@@ -18,14 +18,19 @@ for (const [name, from] of Object.entries(demos)) {
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'strokes'), { recursive: true });
 
-const info = JSON.parse(await readFile(path.join(root, 'tools/fixtures/strokes.json'), 'utf8'));
-await cp(path.join(root, 'tools/fixtures/strokes.hzp'), path.join(dist, 'strokes/strokes.hzp'));
+const info = JSON.parse(await readFile(path.join(root, 'strokes/strokes.json'), 'utf8'));
+await cp(path.join(root, 'strokes/strokes.hzp'), path.join(dist, 'strokes/strokes.hzp'));
 for (const file of ['style.css', 'unihan.tsv', 'brand/icon.svg', 'brand/figtree-black.woff2', ...(await readdir(path.join(site, 'brand/web'))).map(f => `brand/web/${f}`)]) await cp(path.join(site, file), path.join(dist, path.basename(file)));
 await cp(path.join(root, 'docs/overview.png'), path.join(dist, 'overview.png'));
 await cp(path.join(root, 'docs/licenses'), path.join(dist, 'licenses'), { recursive: true });
 await cp(path.join(root, 'NOTICE'), path.join(dist, 'licenses/NOTICE.txt'));
-const page = (await readFile(path.join(site, 'index.html'), 'utf8')).replaceAll('25,048', info.characters.toLocaleString('en')).replaceAll('1.1 MB', `${(info.bytes / 1e6).toFixed(1)} MB`);
-await writeFile(path.join(dist, 'index.html'), page);
+// Set by the release workflow; a build on your own computer has no version.
+const version = process.env.VERSION ?? '0.0.0', published = (process.env.PUBLISHED ?? '').split(' ');
+const missing = [['npm', 'npm'], ['pub.dev', 'pub.dev'], ['maven', 'Maven Central']].filter(([key]) => !published.includes(key)).map(([, name]) => name);
+const releases = `<a href="https://github.com/carr-engineering/shenzhen-strokes/releases">${version === '0.0.0' ? 'Releases' : `Version ${version}`}</a>`;
+const release = `${releases}.${missing.length ? ` Not on ${new Intl.ListFormat('en', { type: 'disjunction' }).format(missing)} yet.` : ''}`;
+const page = (await readFile(path.join(site, 'index.html'), 'utf8')).replaceAll('25,048', info.characters.toLocaleString('en')).replaceAll('1.2 MB', `${(info.bytes / 1e6).toFixed(1)} MB`);
+await writeFile(path.join(dist, 'index.html'), page.replace('<!--release-->', release));
 
 // React Native, through react-native-web
 const common = { bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'linked', logLevel: 'error' };
@@ -45,7 +50,7 @@ for (const [name, skip] of [['flutter', /\.symbols$|\.map$|\.last_build_id$|canv
   else throw new Error(`The ${name} demo is missing: build it first (site/README.md)`);
 }
 await rm(kept, { recursive: true, force: true });
-await cp(path.join(root, 'tools/fixtures/strokes.hzp'), path.join(dist, 'run/flutter/assets/packages/hanzi_animator/assets/strokes.hzp'));
+await cp(path.join(root, 'strokes/strokes.hzp'), path.join(dist, 'run/flutter/assets/packages/shenzhen_strokes/assets/strokes.hzp'));
 
 const files = async dir => (await Promise.all((await readdir(dir, { withFileTypes: true })).map(e => e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]))).flat();
 const packed = {};
@@ -60,7 +65,7 @@ for (const file of await files(dist)) {
 // What a visitor downloads to run a demo; fonts, fallback engines and licence lists are not fetched.
 const size = name => { const total = Object.entries(packed).filter(([f]) => f.includes(`/run/${name}/`) && !/composeResources|assets\/|canvaskit\/chromium|NOTICES|icons/.test(f)).reduce((sum, [, n]) => sum + n, 0); return total > 1e6 ? `${(total / 1e6).toFixed(1)} MB` : `${Math.round(total / 1e3)} KB`; };
 const SIZES = Object.fromEntries(['react-native', 'flutter', 'kotlin'].map(name => [name, size(name)]));
-await build({ ...common, entryPoints: [path.join(site, 'src/main.ts')], outfile: path.join(dist, 'main.js'), nodePaths: [path.join(root, 'js/node_modules')], define: { SIZES: JSON.stringify(SIZES) } });
+await build({ ...common, entryPoints: [path.join(site, 'src/main.ts')], outfile: path.join(dist, 'main.js'), nodePaths: [path.join(root, 'js/node_modules')], define: { SIZES: JSON.stringify(SIZES), VERSION: JSON.stringify(version) } });
 const main = await readFile(path.join(dist, 'main.js'));
 await writeFile(path.join(dist, 'main.js.br'), brotliCompressSync(main)); await writeFile(path.join(dist, 'main.js.gz'), gzipSync(main));
 console.log('demo downloads', SIZES, 'main.js', brotliCompressSync(main).length, 'bytes compressed');

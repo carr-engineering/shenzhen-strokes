@@ -1,0 +1,18 @@
+{
+  "name": "@shenzhen-strokes/data",
+  "version": "0.0.0",
+  "description": "Stroke-order drawings of 25,000 Chinese characters in one 1.2 MB file, for the @shenzhen-strokes packages",
+  "license": "SEE LICENSE IN NOTICE",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./strokes.hzp": "./strokes.hzp",
+    "./base64": { "types": "./base64.d.ts", "default": "./base64.js" },
+    "./info.json": "./info.json"
+  },
+  "files": ["strokes.hzp", "base64.js", "base64.d.ts", "info.json", "NOTICE", "licenses", "README.md"],
+  "scripts": { "build": "node -e \"\"", "test": "node --test test/*.test.mjs", "prepack": "python3 ../../strokes/update.py --check" },
+  "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git", "directory": "js/data" },
+  "keywords": ["hanzi", "chinese", "stroke-order"],
+  "publishConfig": { "access": "public", "provenance": true }
+}

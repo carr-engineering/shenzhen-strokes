@@ -16,7 +16,7 @@ sys.path.insert(0, str(forge))
 from iconforge import glyphs  # noqa: E402
 
 script = """import {readFileSync} from 'node:fs'; import {StrokePack, outlinePath} from './js/core/dist/index.js';
-const p = new StrokePack(new Uint8Array(readFileSync('tools/fixtures/strokes.hzp')));
+const p = new StrokePack(new Uint8Array(readFileSync('strokes/strokes.hzp')));
 console.log(JSON.stringify(Object.fromEntries([...process.argv[1]].map(c => [c, p.read(c).strokes.map(s => outlinePath(s))]))));"""
 CHARS = "笔画"
 STROKES = json.loads(subprocess.run(["node", "--input-type=module", "-e", script, CHARS], cwd=ROOT, check=True, capture_output=True, text=True).stdout)

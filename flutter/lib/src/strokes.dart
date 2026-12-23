@@ -19,7 +19,7 @@ class HanziStrokes {
   final Map<String, StrokeOrder> _recent = {};
   Future<StrokePack>? _opening;
 
-  static Future<Uint8List> _asset(AssetBundle bundle) async => Uint8List.sublistView(await bundle.load('packages/hanzi_animator/assets/strokes.hzp'));
+  static Future<Uint8List> _asset(AssetBundle bundle) async => Uint8List.sublistView(await bundle.load('packages/shenzhen_strokes/assets/strokes.hzp'));
 
   Future<StrokePack> _pack() => _opening ??= _open();
   Future<StrokePack> _open() async {

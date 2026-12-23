@@ -13,14 +13,14 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools/strokepack"))
+sys.path.insert(0, str(ROOT / "strokes/tools/strokepack"))
 import read  # noqa: E402  (needs numpy)
 
 FIELDS = {"kMandarin", "kCantonese", "kDefinition", "kRSUnicode", "kSimplifiedVariant", "kTraditionalVariant", "kHanyuPinlu", "kUnihanCore2020"}
 
 
 def main():
-    drawn = read.Pack((ROOT / "tools/fixtures/strokes.hzp").read_bytes()).characters()
+    drawn = read.Pack((ROOT / "strokes/strokes.hzp").read_bytes()).characters()
     data = collections.defaultdict(dict)
     with zipfile.ZipFile(sys.argv[1]) as z:
         for name in z.namelist():

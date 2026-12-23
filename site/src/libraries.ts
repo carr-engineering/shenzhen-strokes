@@ -1,16 +1,16 @@
 /** What the site says about each library. `size` is what its demo downloads besides the strokes; build.mjs fills it in. */
-declare const SIZES: Record<string, string>;
+declare const SIZES: Record<string, string>, VERSION: string;
 export type Library = 'web' | 'react-native' | 'flutter' | 'kotlin';
 
 export const libraries: Record<Library, { name: string; note: string; install: string; code: string; size: string }> = {
   web: {
     name: 'Web', size: '',
     note: 'TypeScript on a canvas, about 14 KB of code. A page that shows one character downloads about 140 KB of strokes, not the whole file.',
-    install: 'npm install @hanzi-animator/canvas @hanzi-animator/strokes',
-    code: `import { createHanziAnimator } from '@hanzi-animator/canvas';
+    install: 'npm install @shenzhen-strokes/web @shenzhen-strokes/data',
+    code: `import { createHanziAnimator } from '@shenzhen-strokes/web';
 
 const hanzi = createHanziAnimator(canvas, {
-  data: { url: '/strokes.hzp' }, // from @hanzi-animator/strokes
+  data: { url: '/strokes.hzp' }, // from @shenzhen-strokes/data
   onComplete: ({ totalMistakes }) => console.log(totalMistakes),
 });
 
@@ -21,11 +21,11 @@ hanzi.startQuiz(); // or write it`,
   'react-native': {
     name: 'React Native', size: SIZES['react-native']!,
     note: 'One component on react-native-svg. No native code of its own, so it also runs in Expo Go.',
-    install: 'npm install @hanzi-animator/react-native @hanzi-animator/strokes react-native-svg',
-    code: `import { HanziView, createStrokesProvider } from '@hanzi-animator/react-native';
+    install: 'npm install @shenzhen-strokes/react-native @shenzhen-strokes/data react-native-svg',
+    code: `import { HanziView, createStrokesProvider } from '@shenzhen-strokes/react-native';
 
 const strokes = createStrokesProvider(
-  () => import('@hanzi-animator/strokes/base64'),
+  () => import('@shenzhen-strokes/data/base64'),
 );
 
 <HanziView
@@ -38,8 +38,8 @@ const strokes = createStrokesProvider(
   flutter: {
     name: 'Flutter', size: SIZES.flutter!,
     note: 'One widget in plain Dart. The strokes come with the package.',
-    install: 'flutter pub add hanzi_animator',
-    code: `import 'package:hanzi_animator/hanzi_animator.dart';
+    install: 'flutter pub add shenzhen_strokes',
+    code: `import 'package:shenzhen_strokes/shenzhen_strokes.dart';
 
 HanziView(
   '永',
@@ -50,8 +50,8 @@ HanziView(
   kotlin: {
     name: 'Kotlin', size: SIZES.kotlin!,
     note: 'Compose Multiplatform for Android, iOS, desktop and web. The parts without a user interface can be used alone.',
-    install: `implementation("engineering.carr:shenzhen-hanzi-animator-compose:0.1.0")
-implementation("engineering.carr:shenzhen-hanzi-animator-bundled-data:0.1.0")`,
+    install: `implementation("engineering.carr:shenzhen-strokes-compose:${VERSION}")
+implementation("engineering.carr:shenzhen-strokes-bundled-data:${VERSION}")`,
     code: `val strokes = BundledStrokeOrderProvider(scope)
 // Android: pass androidBundledDataSource(context.assets) too
 

@@ -1,7 +1,7 @@
 import 'dart:js_interop';
 
 import 'package:flutter/widgets.dart';
-import 'package:hanzi_animator/hanzi_animator.dart';
+import 'package:shenzhen_strokes/shenzhen_strokes.dart';
 import 'package:web/web.dart' as web;
 
 /// A web page with one character, used by the demo site: `#c=永&mode=play` or `mode=quiz`.

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'types.dart';
 
-/// Reader for stroke packs (HZP1), ported from StrokePack.kt; the format is described in tools/strokepack/FORMAT.md.
+/// Reader for stroke packs (HZP1), ported from StrokePack.kt; the format is described in strokes/tools/strokepack/FORMAT.md.
 ///
 /// Keeps the packed bytes and builds one character per call. Throws [FormatException] for a damaged file.
 class StrokePack {

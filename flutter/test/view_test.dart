@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hanzi_animator/hanzi_animator.dart';
+import 'package:shenzhen_strokes/shenzhen_strokes.dart';
 
 final bytes = File('assets/strokes.hzp').readAsBytesSync();
 HanziStrokes strokes() => HanziStrokes.from(() async => bytes);

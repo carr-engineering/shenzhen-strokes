@@ -1,15 +1,15 @@
-# hanzi_animator
+# shenzhen_strokes
 
 Chinese stroke order animation and handwriting practice for Flutter. The strokes of 25,048 characters come with the
 package (1.2 MB), so it works offline. Plain Dart, with no other dependencies.
-[Try it](https://szstrokes.carr.engineering).
+[Try it](https://strokes.carr.engineering).
 
 ```sh
-flutter pub add hanzi_animator
+flutter pub add shenzhen_strokes
 ```
 
 ```dart
-import 'package:hanzi_animator/hanzi_animator.dart';
+import 'package:shenzhen_strokes/shenzhen_strokes.dart';
 
 HanziView(
   '永',

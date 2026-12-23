@@ -1,17 +1,17 @@
-# @hanzi-animator/react-native
+# @shenzhen-strokes/react-native
 
 Chinese stroke order animation and handwriting practice for React Native. It draws with `react-native-svg` and has no
-native code of its own. [Try it](https://szstrokes.carr.engineering).
+native code of its own. [Try it](https://strokes.carr.engineering).
 
 ```sh
-npm install @hanzi-animator/react-native @hanzi-animator/strokes react-native-svg
+npm install @shenzhen-strokes/react-native @shenzhen-strokes/data react-native-svg
 ```
 
 ```tsx
-import { HanziView, createStrokesProvider } from '@hanzi-animator/react-native';
+import { HanziView, createStrokesProvider } from '@shenzhen-strokes/react-native';
 
 // Once, outside your components. The strokes are in your app, so it works offline.
-const strokes = createStrokesProvider(() => import('@hanzi-animator/strokes/base64'));
+const strokes = createStrokesProvider(() => import('@shenzhen-strokes/data/base64'));
 
 <HanziView
   character="永"

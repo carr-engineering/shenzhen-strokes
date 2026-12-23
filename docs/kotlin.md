@@ -5,10 +5,12 @@ without any user interface. Built with Kotlin 2.4.10.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("engineering.carr:shenzhen-hanzi-animator-compose:0.1.0")
-    implementation("engineering.carr:shenzhen-hanzi-animator-bundled-data:0.1.0")
+    implementation("engineering.carr:shenzhen-strokes-compose:VERSION")
+    implementation("engineering.carr:shenzhen-strokes-bundled-data:VERSION")
 }
 ```
+
+`VERSION` is the newest one under [Releases](https://github.com/carr-engineering/shenzhen-strokes/releases).
 
 Create one provider for your app and pass it to your screens:
 
@@ -34,7 +36,7 @@ can be translated. `StrokeOrderDefaults.style(dark = …)` sets the colours.
 
 ## Modules
 
-All are `engineering.carr:shenzhen-hanzi-animator-…`, version 0.1.0.
+All are `engineering.carr:shenzhen-strokes-…`, all with the same version.
 
 | Module | Holds | Needs |
 | --- | --- | --- |
@@ -51,8 +53,8 @@ All are `engineering.carr:shenzhen-hanzi-animator-…`, version 0.1.0.
 - **Android:** in the library's assets; nothing to do.
 - **Desktop:** on the classpath; nothing to do.
 - **iOS:** Kotlin frameworks do not carry resources. Copy the `strokes` and `licenses` folders from
-  `bundled-data-0.1.0-ios-data.zip` into your app bundle. `iosBundledDataSource(bundle, basePath)` reads them from another place.
-- **Web:** serve the `strokes` and `licenses` folders from `bundled-data-0.1.0-web-data.zip` beside your page.
+  `bundled-data-VERSION-ios-data.zip` into your app bundle. `iosBundledDataSource(bundle, basePath)` reads them from another place.
+- **Web:** serve the `strokes` and `licenses` folders from `bundled-data-VERSION-web-data.zip` beside your page.
 
 Your own file: `PackedStrokeOrderProvider(source, scope)` from `data`, with a source that returns the bytes.
 

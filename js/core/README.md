@@ -1,12 +1,12 @@
-# @hanzi-animator/core
+# @shenzhen-strokes/core
 
 Reads Chinese character strokes and runs stroke-order animation and handwriting practice, without any user interface.
 No dependencies. For a ready-made view use
-[`@hanzi-animator/canvas`](https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/tree/main/js/canvas) or
-[`@hanzi-animator/react-native`](https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/tree/main/js/react-native).
+[`@shenzhen-strokes/web`](https://github.com/carr-engineering/shenzhen-strokes/tree/main/js/web) or
+[`@shenzhen-strokes/react-native`](https://github.com/carr-engineering/shenzhen-strokes/tree/main/js/react-native).
 
 ```ts
-import { createPackProvider, outlinePath, StrokeSession } from '@hanzi-animator/core';
+import { createPackProvider, outlinePath, StrokeSession } from '@shenzhen-strokes/core';
 
 const strokes = createPackProvider({ url: '/strokes.hzp' });
 const order = await strokes.load('永');      // null if there is no drawing
@@ -23,4 +23,4 @@ practice.submitStroke([[420, 110], [560, 210]]); // { accepted, status, … }
 - Each character has `children` (its direct parts) and `components` (its smallest parts), and each stroke says which it belongs to.
 - `toHanziWriter(order)` gives the data format of Hanzi Writer, for its `charDataLoader`.
 
-The strokes are in `@hanzi-animator/strokes`. Code: MIT.
+The strokes are in `@shenzhen-strokes/data`. Code: MIT.

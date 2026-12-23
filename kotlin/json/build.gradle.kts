@@ -1,0 +1,23 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidMultiplatformLibrary)
+    alias(libs.plugins.mavenPublish)
+}
+kotlin {
+    explicitApi()
+    android { namespace = "engineering.carr.strokes.json"; compileSdk = 36; minSdk = 24; compilerOptions { jvmTarget = JvmTarget.JVM_11 } }
+    jvm()
+    iosArm64()
+    iosSimulatorArm64()
+    js { browser() }
+    @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core"))
+            api(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies { implementation(libs.kotlin.test) }
+    }
+}

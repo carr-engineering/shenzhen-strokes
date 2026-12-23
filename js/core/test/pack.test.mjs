@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {StrokePack, StrokeSession, checkOrder, decodeBase64, toHanziWriter} from '../dist/index.js';
 
-const fixture = name => readFile(new URL(`../../../tools/fixtures/${name}`, import.meta.url));
-const bytes = new Uint8Array(await fixture('strokes.hzp'));
+const fixture = name => readFile(new URL(`../../../strokes/fixtures/${name}`, import.meta.url));
+const bytes = new Uint8Array(await readFile(new URL('../../../strokes/strokes.hzp', import.meta.url)));
 const pack = new StrokePack(bytes);
 
 test('draws the same characters as the reference reader', async () => {

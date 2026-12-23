@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {StrokePack, createPackProvider} from '../dist/index.js';
 
-const bytes = new Uint8Array(await readFile(new URL('../../../tools/fixtures/strokes.hzp', import.meta.url)));
+const bytes = new Uint8Array(await readFile(new URL('../../../strokes/strokes.hzp', import.meta.url)));
 const whole = new StrokePack(bytes);
 
 /** A small web server in memory. */

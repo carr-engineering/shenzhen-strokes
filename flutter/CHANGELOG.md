@@ -1,5 +1,5 @@
 # Changelog
 
-## 0.1.0
+## Unreleased
 
-- First version: `HanziView` with animation and practice, and strokes for 25,048 characters.
+- `HanziView` with animation and practice, and strokes for 25,048 characters.

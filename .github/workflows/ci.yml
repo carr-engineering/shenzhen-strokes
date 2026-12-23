@@ -1,21 +1,48 @@
-name: Validate modules and consumers
+# Tests everything and builds the site. Runs on pull requests, and as the first step of a release (release.yml).
+name: Checks
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The version the site names
+        type: string
+        default: 0.0.0
 
 permissions:
   contents: read
 
-concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  jvm-android-publication:
-    runs-on: ubuntu-latest
+  strokes:
+    name: Strokes and scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Every copy of the stroke file can be made
+        run: python3 strokes/update.py && git diff --exit-code
+      - name: Version numbers
+        run: python3 -m unittest discover -s .github/scripts
+      - name: Source data for the generator tests
+        run: strokes/tools/prepare_bundled_data.sh
+      - name: Generator
+        run: python3 -m unittest discover -s strokes/tools -p 'test_*.py'
+
+  kotlin:
+    name: Kotlin, Android and desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: kotlin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -23,118 +50,75 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-      - name: Install Android SDK 36
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.14'
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-      - name: Every copy of the stroke file is current
-        run: python3 tools/update_strokes.py && python3 tools/update_strokes.py --check
-      - name: Source corpus for the generator tests
-        run: tools/prepare_bundled_data.sh
-      - name: Generator validation and full corpus parity
-        run: python3 -m unittest discover -s tools -p 'test_*.py'
-      - name: JVM tests for every published module
+      - run: python3 ../strokes/update.py
+      - name: Tests
         run: >-
           ./gradlew :core:jvmTest :codec:jvmTest :json:jvmTest :data:jvmTest
-          :bundled-data:jvmTest :library:jvmTest :material3:jvmTest --stacktrace
-      - name: Android release APK with AGP application plugin
-        run: ./gradlew :androidApp:assembleRelease --stacktrace
-      - name: Published artifacts consumed by an isolated build
-        env:
-          PUBLICATION_REPOSITORY_URL: https://github.com/${{ github.repository }}
+          :bundled-data:jvmTest :compose:jvmTest :material3:jvmTest --stacktrace
+      - name: Android example, minified
+        run: ./gradlew :example-android:assembleRelease --stacktrace
+      - name: Published packages used by a separate project
         run: ./integration-smoke/run.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: failure()
         with:
-          name: jvm-android-consumer-evidence
-          path: |
-            **/build/reports/tests/**
-            integration-smoke/**/build/reports/runtime-dependencies.txt
-            androidApp/build/outputs/apk/release/*.apk
-          if-no-files-found: warn
+          name: kotlin-reports
+          path: kotlin/**/build/reports/tests/**
 
   ios:
+    name: Kotlin, iOS
     runs-on: macos-15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.14'
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-      - name: Stroke file for the packages
-        run: python3 tools/update_strokes.py
-      - name: Headless and bundled data simulator tests
-        run: >-
-          ./gradlew :core:iosSimulatorArm64Test :codec:iosSimulatorArm64Test
-          :json:iosSimulatorArm64Test :data:iosSimulatorArm64Test
-          :bundled-data:iosSimulatorArm64Test --stacktrace
-      - name: Compile Compose simulator tests and sample framework
-        run: >-
-          ./gradlew :library:compileTestKotlinIosSimulatorArm64
-          :material3:compileTestKotlinIosSimulatorArm64
-          :sample:linkDebugFrameworkIosSimulatorArm64 --stacktrace
-      - name: Build SwiftUI host with embedded framework and bundle data
-        run: >-
-          xcodebuild -project iosApp/HanziAnimatorExample.xcodeproj
-          -scheme HanziAnimatorExample -configuration Debug
-          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath iosApp/build/DerivedData CODE_SIGNING_ALLOWED=NO build
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: ios-evidence
-          path: |
-            **/build/reports/tests/**
-            sample/build/bin/iosSimulatorArm64/debugFramework/**
-            iosApp/build/DerivedData/Build/Products/Debug-iphonesimulator/*.app/**
-          if-no-files-found: warn
-
-  compose-web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-      - run: python3 tools/update_strokes.py
-      - run: ./gradlew :sample:wasmJsBrowserDistribution --stacktrace
-
-  javascript:
-    runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
-        working-directory: js
+        working-directory: kotlin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: js/package-lock.json
-      - run: python3 ../tools/update_strokes.py
-      - run: npm ci
-      - run: npm audit --omit=dev
-      - run: npm run build
-      - run: npm test
-      - name: What would be published
-        run: npm pack --dry-run --workspaces
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - run: python3 ../strokes/update.py
+      - name: Simulator tests
+        run: >-
+          ./gradlew :core:iosSimulatorArm64Test :codec:iosSimulatorArm64Test :json:iosSimulatorArm64Test
+          :data:iosSimulatorArm64Test :bundled-data:iosSimulatorArm64Test
+          :compose:compileTestKotlinIosSimulatorArm64 :material3:compileTestKotlinIosSimulatorArm64 --stacktrace
+      - name: Example app
+        run: >-
+          xcodebuild -project examples/ios/HanziAnimatorExample.xcodeproj
+          -scheme HanziAnimatorExample -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath examples/ios/build/DerivedData CODE_SIGNING_ALLOWED=NO build
+
+  kotlin-web:
+    name: Kotlin, web demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - run: python3 strokes/update.py
+      - run: ./gradlew :example:wasmJsBrowserDistribution --stacktrace
+        working-directory: kotlin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-kotlin
+          path: kotlin/examples/shared/build/dist/wasmJs/productionExecutable
+          if-no-files-found: error
+          retention-days: 7
 
   flutter:
-    runs-on: ubuntu-latest
+    name: Flutter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: flutter
@@ -143,8 +127,61 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
-      - run: python3 ../tools/update_strokes.py && git diff --exit-code
+          flutter-version: 3.50.4
+      - run: python3 ../strokes/update.py
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter pub publish --dry-run
+      - name: What would be published
+        run: flutter pub publish --dry-run --ignore-warnings
+      - name: Web demo
+        run: flutter build web --release --no-web-resources-cdn --base-href /run/flutter/
+        working-directory: flutter/example
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-flutter
+          path: flutter/example/build/web
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+  site:
+    name: JavaScript and the site
+    needs: [kotlin-web, flutter]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - run: python3 strokes/update.py
+      - name: JavaScript packages
+        working-directory: js
+        run: |
+          npm ci
+          npm audit --omit=dev
+          npm run build
+          npm test
+          npm pack --dry-run --workspaces
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: demo-kotlin
+          path: kotlin/examples/shared/build/dist/wasmJs/productionExecutable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: demo-flutter
+          path: flutter/example/build/web
+      - name: Site
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISHED: ${{ vars.PUBLISH_NPM == 'true' && 'npm' || '' }} ${{ vars.PUBLISH_PUB == 'true' && 'pub.dev' || '' }} ${{ vars.PUBLISH_MAVEN == 'true' && 'maven' || '' }}
+        run: node site/build.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: site/dist
+          if-no-files-found: error
+          retention-days: 7

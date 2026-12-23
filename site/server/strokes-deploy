@@ -1,0 +1,26 @@
+#!/bin/sh
+# The only command the site's upload key may run on the server (user strokes-deploy). Installed as
+# /usr/local/bin/strokes-deploy. It takes an upload into releases/, `activate NAME` and `back`.
+set -eu
+ROOT=/var/www/shenzhen-strokes
+REL="$ROOT/releases"
+CMD="${SSH_ORIGINAL_COMMAND:-}"
+named() { ls -1 "$REL" | grep -E '^[0-9]{14}-[0-9a-f]{7,40}$' | sort -r; }
+switch() { ln -sfn "releases/$1" "$ROOT/next"; mv -T "$ROOT/next" "$ROOT/current"; echo "live: $1"; }
+case "$CMD" in
+  "rsync --server "*)
+    exec /usr/bin/rrsync -wo "$REL" ;;
+  "activate "*)
+    NAME="${CMD#activate }"
+    named | grep -Fxq -- "$NAME" || { echo "no such release" >&2; exit 2; }
+    [ -f "$REL/$NAME/index.html" ] || { echo "the upload has no index.html" >&2; exit 3; }
+    switch "$NAME"
+    named | grep -Fxv -- "$NAME" | tail -n +3 | while read -r old; do rm -rf "${REL:?}/$old"; echo "removed: $old"; done ;;
+  back)
+    LIVE="$(basename "$(readlink "$ROOT/current")")"
+    OLD="$(named | awk -v live="$LIVE" '$0 < live' | head -n 1)"
+    [ -n "$OLD" ] || { echo "no older release" >&2; exit 4; }
+    switch "$OLD" ;;
+  *)
+    echo "command not allowed" >&2; exit 1 ;;
+esac

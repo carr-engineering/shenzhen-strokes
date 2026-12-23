@@ -16,17 +16,17 @@ The glyph dataset's Arphic license applies even though Hanzi Writer's JavaScript
 application uses MIT. Upstream Make Me a Hanzi COPYING states that graphics.txt
 derives from Arphic fonts, and dictionary.txt derives from Unihan/CJKlib. Its
 preserved LGPL file includes the Unicode notice. All full dataset texts are in
-[`bundled-data/src/commonMain/resources/licenses`](../bundled-data/src/commonMain/resources/licenses)
+[`kotlin/bundled-data/src/commonMain/resources/licenses`](../kotlin/bundled-data/src/commonMain/resources/licenses)
 and copied in [`docs/licenses`](licenses).
 
 ## Dataset source and modifications
 
-The complete enriched input is [`tools/fixtures/source-data.json.gz`](../tools/fixtures/source-data.json.gz).
+The complete enriched input is [`strokes/fixtures/source-data.json.gz`](../strokes/fixtures/source-data.json.gz).
 Its decoded SHA-256 is
 `d6db1e36007c41b2d68132975bfc132a64f50b9ceae4254730918ba8ea3d5ced`.
-[`source-manifest.json`](../tools/fixtures/source-manifest.json) retains original
+[`source-manifest.json`](../strokes/fixtures/source-manifest.json) retains original
 JSON resource hashes and upstream revisions.
-[`DATA_PROVENANCE.md`](../tools/DATA_PROVENANCE.md) describes the source fields,
+[`DATA_PROVENANCE.md`](../strokes/tools/DATA_PROVENANCE.md) describes the source fields,
 lossless transformation and reproduction commands.
 
 Modifications are occurrence-based component extraction, per-stroke membership,
@@ -34,13 +34,13 @@ command/median binary encoding, indexing, sharding and target compression. No
 stroke order, numeric geometry, radical flags, repeated component labels or
 unmapped memberships are discarded. Every generated profile is decoded and
 compared against all 9,574 enriched input records. Source and
-[`generate_stroke_data.py`](../tools/generate_stroke_data.py) are retained to allow
+[`generate_stroke_data.py`](../strokes/tools/generate_stroke_data.py) are retained to allow
 inspection and modification of the distributed representation.
 
-The published drawings are `tools/fixtures/strokes.hzp`: these glyphs regenerated from shared parts, with rarer
-characters assembled from the parts of common ones ([NOTICE](../NOTICE), [DATA_PROVENANCE.md](../tools/DATA_PROVENANCE.md)).
-`bundled-data` (with its `ios-data` and `web-data` ZIP files), `@hanzi-animator/strokes` and the Flutter package include
-the file and all notices. `@hanzi-animator/core`, `canvas` and `react-native` hold code only; an app that adds the
+The published drawings are `strokes/strokes.hzp`: these glyphs regenerated from shared parts, with rarer
+characters assembled from the parts of common ones ([NOTICE](../NOTICE), [DATA_PROVENANCE.md](../strokes/tools/DATA_PROVENANCE.md)).
+`bundled-data` (with its `ios-data` and `web-data` ZIP files), `@shenzhen-strokes/data` and the Flutter package include
+the file and all notices. `@shenzhen-strokes/core`, `web` and `react-native` hold code only; an app that adds the
 strokes must keep their notices.
 
 ## Demo site
@@ -53,25 +53,25 @@ are kept in the served files where their build tools put them. No published pack
 ## Font source and modifications
 
 The Compose Wasm sample alone packages
-[`noto_sans_sc_subset.ttf`](../sample/src/wasmJsMain/composeResources/font/noto_sans_sc_subset.ttf).
+[`noto_sans_sc_subset.ttf`](../kotlin/examples/shared/src/wasmJsMain/composeResources/font/noto_sans_sc_subset.ttf).
 The pinned upstream source SHA-256 is
 `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`;
 the pinned OFL SHA-256 is
 `1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9`.
 The font's copyright is Adobe 2014–2021, Reserved Font Name `Source`; Noto is a
 Google trademark. The upstream copyright and full license remain in
-[`OFL.txt`](../sample/src/wasmJsMain/composeResources/font/OFL.txt).
+[`OFL.txt`](../kotlin/examples/shared/src/wasmJsMain/composeResources/font/OFL.txt).
 
 The subset includes dataset characters, printable ASCII and sample punctuation
 (9,677 code points), fixes weight to 400, and verifies cmap/static-weight output.
 It has no fallback code points. The source, index, output hashes, tool version and
 byte count are recorded in
-[`FONT-PROVENANCE.json`](../sample/src/wasmJsMain/composeResources/font/FONT-PROVENANCE.json).
+[`FONT-PROVENANCE.json`](../kotlin/examples/shared/src/wasmJsMain/composeResources/font/FONT-PROVENANCE.json).
 Reproduce using the hash-pinned requirements and generator:
 
 ```sh
-python3 -m pip install --require-hashes -r tools/font-requirements.txt
-python3 tools/subset_font.py
+python3 -m pip install --require-hashes -r strokes/tools/font-requirements.txt
+python3 strokes/tools/subset_font.py
 ```
 
 The generator verifies the exact source/font-license checksums and fontTools

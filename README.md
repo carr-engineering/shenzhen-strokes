@@ -5,21 +5,38 @@
 Stroke order for **25,048 hanzi** in one **1.2 MB** file. Watch a character being written, or write it and have each
 stroke checked. For web, React Native, Flutter and Kotlin.
 
-[![The character 永 drawn stroke by stroke, and characters coloured by their parts](docs/overview.png)](https://szstrokes.carr.engineering)
+[![The character 永 drawn stroke by stroke, and characters coloured by their parts](docs/overview.png)](https://strokes.carr.engineering)
 
-**[Try it in your browser](https://szstrokes.carr.engineering)**
+**[Try it in your browser](https://strokes.carr.engineering)**
 
-## Libraries
+## Quick start
 
-| For | Package | Start here |
+On a web page:
+
+```sh
+npm install @shenzhen-strokes/web @shenzhen-strokes/data
+```
+
+```ts
+import { createHanziAnimator } from '@shenzhen-strokes/web';
+
+const hanzi = createHanziAnimator(canvas, { data: { url: '/strokes.hzp' } }); // the file from @shenzhen-strokes/data
+await hanzi.setCharacter('永');
+hanzi.play();      // watch it
+hanzi.startQuiz(); // or write it
+```
+
+| For | Package | Guide |
 | --- | --- | --- |
-| Web | `@hanzi-animator/canvas` | [js/canvas](js/canvas/README.md) |
-| React Native | `@hanzi-animator/react-native` | [js/react-native](js/react-native/README.md) |
-| Flutter | `hanzi_animator` | [flutter](flutter/README.md) |
-| Android, iOS, desktop and web with Compose | `engineering.carr:shenzhen-hanzi-animator-compose` | [docs/kotlin.md](docs/kotlin.md) |
-| JavaScript without a user interface | `@hanzi-animator/core` | [js/core](js/core/README.md) |
+| Web | `@shenzhen-strokes/web` | [js/web](js/web/README.md) |
+| React Native | `@shenzhen-strokes/react-native` | [js/react-native](js/react-native/README.md) |
+| Flutter | `shenzhen_strokes` | [flutter](flutter/README.md) |
+| Kotlin: Android, iOS, desktop and web with Compose | `engineering.carr:shenzhen-strokes-compose` | [docs/kotlin.md](docs/kotlin.md) |
+| JavaScript without a user interface | `@shenzhen-strokes/core` | [js/core](js/core/README.md) |
 
-Version 0.1.0 is being prepared and is not on npm, pub.dev or Maven Central yet.
+The packages are not on npm, pub.dev or Maven Central yet. Versions are dates: `2026.1223.1` is the first release of
+23 December 2026. Pin an exact version; [release notes](https://github.com/carr-engineering/shenzhen-strokes/releases)
+say when something breaks.
 
 ## Features
 
@@ -60,7 +77,18 @@ comes with every package, and changed drawings must stay freely available.
 
 ## Problems
 
-- A wrong stroke or a bug: [open an issue](https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp/issues) and name the character.
-- A security problem: see [SECURITY.md](SECURITY.md).
+- A wrong stroke or a bug: [open an issue](https://github.com/carr-engineering/shenzhen-strokes/issues) and name the character.
+- A security problem: see [SECURITY.md](.github/SECURITY.md).
 
-To work on the code or update the strokes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+## In this repository
+
+| Folder | Holds |
+| --- | --- |
+| [`strokes/`](strokes) | The stroke file, and the tools that make and check it |
+| [`js/`](js) | Web and React Native packages |
+| [`flutter/`](flutter) | Flutter package |
+| [`kotlin/`](kotlin) | Kotlin packages and examples |
+| [`site/`](site) | [strokes.carr.engineering](https://strokes.carr.engineering) |
+| [`docs/`](docs) | Kotlin guide, releases, licences |
+
+To change the code or the strokes, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).

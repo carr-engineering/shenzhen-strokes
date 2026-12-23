@@ -1,52 +1,80 @@
 # Releasing
 
-Nothing is published automatically. Each registry needs its owner's account.
+Push to `main`. [release.yml](../.github/workflows/release.yml) then:
+
+1. runs every test, for all four libraries;
+2. builds [strokes.carr.engineering](https://strokes.carr.engineering), uploads it and checks the live copy. If the check
+   fails, it puts the site before back;
+3. if a package changed, adds a tag and a GitHub release. A change to the site, the docs or the examples updates only the site.
+
+The tag starts [publish.yml](../.github/workflows/publish.yml), which sends the packages to the registries that are
+switched on. If one fails, run that job again: it skips what is already there.
+
+A published version can't be replaced. To fix one, push the fix; it gets the next number.
 
 ## Versions
 
-- **Code:** `libraryVersion` in `gradle.properties`, `version` in `js/{core,canvas,react-native}/package.json` and in
-  `flutter/pubspec.yaml`. Keep them equal, including the exact `@hanzi-animator/core` dependency.
-- **Strokes:** `tools/update_strokes.py` sets the version of `@hanzi-animator/strokes`. New drawings alone need a new
-  `@hanzi-animator/strokes`, and a new last number for Flutter and `bundled-data`, which contain the file.
+`YYYY.MMDD.N`: the UTC date and the number of the release on that day. `2026.1223.2` is the second release of 23 December
+2026, and 5 January is `2027.105.1`. All packages of a release have the same version. Git holds `0.0.0`; the workflow
+writes the version ([version.py](../.github/scripts/version.py)).
 
-## Before
+A date can't show a breaking change, so say it in the commit's first line: those lines become the release notes.
 
-The automatic checks (`.github/workflows/ci.yml`) must pass on the commit you release. They run the tests of all three
-engines, build the samples, use the published Kotlin artifacts from a separate build, and look inside the npm and pub
-packages. They do not run on phones: try animation and practice on an Android phone and an iPhone.
+## Switching on a registry
 
-## npm
+Each needs its owner's account, once.
 
-Publish from a GitHub Actions job with trusted publishing, so no token is stored and each package shows which commit it
-came from (`provenance` is already on):
+| | npm | pub.dev | Maven Central |
+| --- | --- | --- | --- |
+| Packages | `@shenzhen-strokes/data`, `core`, `web`, `react-native` | `shenzhen_strokes` | `engineering.carr:shenzhen-strokes-…`, 7 modules |
+| Stored password | None | None | Access token and signing key |
+| First version | By hand | By hand | By the workflow |
+| Variable | `PUBLISH_NPM` | `PUBLISH_PUB` | `PUBLISH_MAVEN` |
 
-```sh
-cd js && npm ci && npm run build && npm test
-npm publish --workspace strokes --workspace core --workspace canvas --workspace react-native
-```
+Set the variable to `true` under Settings → Secrets and variables → Actions → Variables, when the steps below are done.
 
-The `@hanzi-animator` organisation must exist first.
-
-## pub.dev
+For a first version by hand, check out the release's tag and prepare it:
 
 ```sh
-cd flutter && flutter pub publish --dry-run && flutter pub publish
+python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 ```
 
-## Maven Central
+**npm**
 
-```sh
-./gradlew publishAllPublicationsToMavenCentralRepository \
-  -PpublicationRepositoryUrl=https://github.com/carr-engineering/shenzhen-hanzi-animator-kmp
-```
+1. Create the organisation `shenzhen-strokes` on npmjs.com.
+2. In `js/`: `npm login`, `npm ci && npm run build`, then
+   `npm publish --provenance=false --workspace data --workspace core --workspace web --workspace react-native`.
+3. In each package's settings add a trusted publisher: GitHub Actions, `carr-engineering/shenzhen-strokes`, workflow
+   `publish.yml`, environment `npm`. Allow `npm publish`; the default allows only staged versions.
 
-Credentials come from the environment: `ORG_GRADLE_PROJECT_mavenCentralUsername`,
-`ORG_GRADLE_PROJECT_mavenCentralPassword`, `ORG_GRADLE_PROJECT_signingInMemoryKey` and its password. The account must own
-the `engineering.carr` namespace. `integration-smoke/run.sh` tests the same artifacts locally first.
+**pub.dev**
 
-## After
+1. In `flutter/`: `flutter pub publish`, signed in with a Google account.
+2. On the package's Admin page switch on publishing from GitHub Actions: repository `carr-engineering/shenzhen-strokes`,
+   tag pattern `v{{version}}`, environment `pub.dev`.
 
-Tag the commit, change the notice in `README.md` and on the demo site, and deploy the site (`site/README.md`).
+**Maven Central**
+
+1. On central.sonatype.com add the namespace `engineering.carr`, and put the key it shows into a DNS TXT record of
+   `carr.engineering`.
+2. Make a user token there, and a GPG key whose public half is on `keys.openpgp.org`.
+3. Add the repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (the exported private key)
+   and `SIGNING_KEY_PASSWORD`.
+
+Then remove "not on npm…" from the main README. The site changes by itself.
+
+## The site's keys
+
+Two repository secrets, each limited to one job. Without the first, the workflow tests and stops there.
+
+- `SITE_DEPLOY_KEY` signs in to the server as `strokes-deploy`, which can only upload a site and switch to it
+  ([strokes-deploy](../site/server/strokes-deploy)).
+- `TAG_KEY` is a deploy key of this repository with write access. GitHub starts no workflow for a tag that a workflow
+  pushed with its own token, so the tag needs this key.
+
+## Not covered by the tests
+
+Phones. Before a big change, try animation and practice on an Android phone and an iPhone.
 
 Every package with drawings must carry the Arphic licence and notices, and this repository must keep the source data and
 tools they were made with ([third-party record](THIRD_PARTY.md)).

@@ -2,7 +2,7 @@ import type { PackedCharacter, Point, Stroke, StrokeChild } from './types.js';
 
 /**
  * Reader for stroke packs (HZP1), ported from StrokePack.kt; the format is described in
- * tools/strokepack/FORMAT.md. Keeps the packed bytes and builds one character per call.
+ * strokes/tools/strokepack/FORMAT.md. Keeps the packed bytes and builds one character per call.
  */
 export class StrokePack {
   readonly characterCount: number;

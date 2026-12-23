@@ -20,11 +20,8 @@ node_modules/
 __pycache__/
 *.pyc
 
-# Copies of tools/fixtures/strokes.hzp (tools/update_strokes.py)
-bundled-data/src/androidMain/resources/strokes/
-bundled-data/src/jvmMain/resources/strokes/
-bundled-data/src/iosMain/resources/strokes/
-bundled-data/src/webMain/resources/strokes/
-# Downloaded sources (tools/prepare_bundled_data.sh)
-tools/fixtures/source-data.json.gz
-tools/fixtures/animcjk/
+# Copies of strokes/strokes.hzp (strokes/update.py)
+kotlin/bundled-data/src/*Main/resources/strokes/
+# Downloaded sources (strokes/tools/prepare_bundled_data.sh)
+strokes/fixtures/source-data.json.gz
+strokes/fixtures/animcjk/

@@ -1,0 +1,106 @@
+# Every push to main: test everything, update https://strokes.carr.engineering, and, if a package changed, make a release.
+# The version is the date and the day's number, such as 2026.1223.1 (.github/scripts/version.py).
+# The tag it pushes starts publish.yml, which sends the packages to npm, pub.dev and Maven Central.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One at a time, so that numbers stay in order; a newer push waits.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      release: ${{ steps.next.outputs.release }}
+      previous: ${{ steps.next.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - id: next
+        run: python3 .github/scripts/version.py next | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  site:
+    name: Update the site
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      live: ${{ steps.upload.outputs.live }}
+    environment:
+      name: site
+      url: https://strokes.carr.engineering
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+          path: site/dist
+      - name: Upload and switch
+        id: upload
+        env:
+          KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning::SITE_DEPLOY_KEY is not set, so nothing was uploaded or released (docs/RELEASING.md)"; exit 0; fi
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$KEY" > ~/.ssh/id_ed25519)
+          cp site/server/known_hosts ~/.ssh/known_hosts
+          site/deploy.sh "$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          echo live=true >> "$GITHUB_OUTPUT"
+      - name: Check the live site, or go back
+        if: steps.upload.outputs.live == 'true'
+        run: |
+          site/verify.sh https://strokes.carr.engineering && exit 0
+          site/deploy.sh --back
+          exit 1
+      - if: always()
+        run: rm -f ~/.ssh/id_ed25519
+
+  release:
+    name: Tag and GitHub release
+    needs: [version, site]
+    if: needs.version.outputs.release == 'true' && needs.site.outputs.live == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+      PREVIOUS: ${{ needs.version.outputs.previous }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          # GitHub starts no workflow for a tag pushed with its own token, so the tag needs this key.
+          ssh-key: ${{ secrets.TAG_KEY }}
+      - name: Tag
+        run: git tag "$TAG" "$GITHUB_SHA" && git push origin "refs/tags/$TAG"
+      - name: GitHub release
+        run: |
+          {
+            if [ -n "$PREVIOUS" ]; then git log --no-merges --format='- %s' "$PREVIOUS..$GITHUB_SHA"; else echo "First release."; fi
+            echo
+            echo "Strokes $(python3 -c 'import json; i = json.load(open("strokes/strokes.json")); print(i["version"] + ",", i["characters"], "characters")')."
+          } > notes.md
+          (cd strokes && sha256sum strokes.hzp) > SHA256SUMS
+          gh release create "$TAG" --verify-tag --title "${TAG#v}" --notes-file notes.md strokes/strokes.hzp NOTICE SHA256SUMS
