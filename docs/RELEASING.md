@@ -43,9 +43,15 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 1. Create the organisation `carr-engineering` on npmjs.com.
 2. In `js/`: `npm login`, `npm ci && npm run build`, then
-   `npm publish --provenance=false --workspace data --workspace core --workspace web --workspace react-native`.
-3. In each package's settings add a trusted publisher: GitHub Actions, `carr-engineering/shenzhen-strokes`, workflow
-   `publish.yml`, environment `npm`. Allow `npm publish`; the default allows only staged versions.
+   `npm publish --workspace data --workspace core --workspace web --workspace react-native`.
+3. Let GitHub publish the later versions, once for each package:
+
+   ```sh
+   for p in data core web react-native; do
+     npx npm@11 trust github @carr-engineering/shenzhen-strokes-$p --file publish.yml \
+       --repo carr-engineering/shenzhen-strokes --env npm --allow-publish --yes
+   done
+   ```
 
 **pub.dev**
 

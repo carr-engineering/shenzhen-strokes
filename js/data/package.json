@@ -14,5 +14,5 @@
   "scripts": { "build": "node -e \"\"", "test": "node --test test/*.test.mjs", "prepack": "python3 ../../strokes/update.py --check" },
   "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git", "directory": "js/data" },
   "keywords": ["hanzi", "chinese", "stroke-order"],
-  "publishConfig": { "access": "public", "provenance": true }
+  "publishConfig": { "access": "public" }
 }

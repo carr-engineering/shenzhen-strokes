@@ -8,7 +8,7 @@ plugins {
 kotlin {
     explicitApi()
     android { namespace = "engineering.carr.strokes.core"; compileSdk = 36; minSdk = 24; compilerOptions { jvmTarget = JvmTarget.JVM_11 } }
-    jvm()
+    jvm { compilerOptions { jvmTarget = JvmTarget.JVM_11 } }
     iosArm64()
     iosSimulatorArm64()
     js { browser() }

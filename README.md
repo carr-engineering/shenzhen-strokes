@@ -47,17 +47,24 @@ say when something breaks.
 
 ## Compared with other projects
 
-| Project | For | Characters | Data size | Practice |
-| --- | --- | ---: | ---: | --- |
-| **Shenzhen Strokes** | Web, React Native, Flutter, Kotlin | **25,048** | **1.2 MB** | Yes |
-| [Hanzi Writer](https://github.com/chanind/hanzi-writer) | Web | 9,574 | 13.5 MB | Yes |
-| [hanzi-stroke-data](https://www.npmjs.com/package/@michaelledger/hanzi-stroke-data) | Data for Hanzi Writer | 12,536 | 18.6 MB | Through Hanzi Writer |
-| [AnimCJK](https://github.com/parsimonhi/animCJK) | SVG and data files | 10,838 | 55.6 MB | Not checked |
-| [KanjiVG](https://github.com/KanjiVG/kanjivg) | SVG files, Japanese | 6,713 | 30.4 MB | No, data only |
-| [taiwan-strokes](https://www.npmjs.com/package/taiwan-strokes) | Data files | 6,063 | 14.2 MB | No, data only |
+| Project | Works with | Hanzi | All data | One hanzi | Practice | Parts | Drawings' licence |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| **Shenzhen Strokes** | Web, React Native, Flutter, Kotlin | **25,024** | **1.2 MB** | 145 KB, then 4–12 KB | Yes | Yes | Arphic |
+| [Hanzi Writer](https://github.com/chanind/hanzi-writer) | Web | 9,565 | 9.3 MB | 1.5 KB | Yes | Radical only | Arphic |
+| [hanzi-stroke-data](https://www.npmjs.com/package/@michaelledger/hanzi-stroke-data) | Hanzi Writer | 12,527 | 12.5 MB | 1.6 KB | With Hanzi Writer | Radical only | Arphic |
+| [taiwan-strokes](https://www.npmjs.com/package/taiwan-strokes) | Hanzi Writer | 6,063 | 9.9 MB | 2.4 KB | With Hanzi Writer | No | CC BY-NC-ND |
+| [AnimCJK](https://github.com/parsimonhi/animCJK) | SVG files | 10,839 | 15.5 MB | 1.5 KB | No | Yes | Arphic |
+| [KanjiVG](https://github.com/KanjiVG/kanjivg) | SVG files, Japanese | 6,431 | 2.6 MB | 0.8 KB | No | Yes | CC BY-SA |
 
-Sizes are for the complete data, checked in December 2026. AnimCJK and KanjiVG are measured uncompressed.
-Hanzi Writer is a smaller download for a page with one character, because each character is its own file.
+- **Hanzi:** kana, radicals and single strokes aren't counted, so our 25,048 characters become 25,024.
+- **All data:** every project compressed the same way, with Brotli at its highest setting.
+- **One hanzi:** the download to show one character on a web page. For a few characters the others load less, because each
+  character is its own file.
+- **AnimCJK** has separate Chinese, Japanese and Korean forms, and kana. With one form each it is 10.5 MB. We have one
+  form per character.
+- **KanjiVG** stores the middle line of each stroke, not its shape.
+
+Measured in December 2026 with [compare_projects.py](strokes/tools/compare_projects.py).
 
 **Limits:** one drawing per character, so no regional variants, and no kana. Rare characters are assembled from the
 parts of common ones. A script compares them with an open Kai font; most have not been checked by a person.

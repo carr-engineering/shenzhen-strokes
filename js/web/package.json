@@ -16,5 +16,5 @@
   "scripts": { "build": "tsc -p tsconfig.json && node scripts/bundle.mjs", "test": "node --test test/*.test.mjs", "demo": "node scripts/serve.mjs", "prepack": "npm run build" },
   "repository": { "type": "git", "url": "git+https://github.com/carr-engineering/shenzhen-strokes.git", "directory": "js/web" },
   "keywords": ["hanzi", "chinese", "stroke-order", "handwriting", "canvas"],
-  "publishConfig": { "access": "public", "provenance": true }
+  "publishConfig": { "access": "public" }
 }

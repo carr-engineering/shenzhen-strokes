@@ -1,7 +1,8 @@
 # Kotlin Multiplatform
 
 Stroke order animation and practice with Compose Multiplatform for Android (API 24+), iOS (15+), desktop and web, or
-without any user interface. Built with Kotlin 2.4.10.
+without any user interface. Built with Kotlin 2.4.10. Desktop apps need Java 11 or later; iOS apps need Xcode 26 or later
+to build.
 
 ```kotlin
 commonMain.dependencies {
