@@ -1,5 +1,6 @@
 package engineering.carr.strokes.data
 
+import engineering.carr.strokes.codec.CharacterPart
 import engineering.carr.strokes.codec.PackedCharacter
 import engineering.carr.strokes.core.StrokeOrder
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,9 @@ public class BundledStrokeOrderProvider(
 
     /** The character with both groupings of its strokes: by smallest part and by direct child. */
     public suspend fun character(character: String): PackedCharacter? = pack.character(character)
+
+    /** The character taken apart level by level, down to its smallest parts, or null if there is no drawing. */
+    public suspend fun parts(character: String): CharacterPart? = pack.parts(character)
 
     /** All characters in code-point order. */
     public suspend fun availableCharacters(): List<String> = pack.availableCharacters()

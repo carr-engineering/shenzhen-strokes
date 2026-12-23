@@ -1,5 +1,6 @@
 package engineering.carr.strokes.data
 
+import engineering.carr.strokes.codec.CharacterPart
 import engineering.carr.strokes.codec.PackedCharacter
 import engineering.carr.strokes.codec.StrokePack
 import engineering.carr.strokes.core.StrokeOrder
@@ -45,6 +46,13 @@ public class PackedStrokeOrderProvider(
             while (recent.size > keep) recent.remove(recent.keys.first())
         }
         return found
+    }
+
+    /** The character taken apart level by level, down to its smallest parts, or null if there is no drawing. */
+    public suspend fun parts(character: String): CharacterPart? {
+        val key = firstCharacterKey(character) ?: return null
+        val pack = pack()
+        return withContext(Dispatchers.Default) { turn.withLock { pack.parts(key) } }
     }
 
     /** All characters in code-point order. */

@@ -14,6 +14,8 @@ hundred bytes for it. `read.py` is the reference decoder; `StrokePack.kt` in `co
   (centre and size, steps of 2 and 3 units) and a weight per stroke (steps of 8%), or a part of its own, whose strokes
   follow the block's recipes. Then: which part each stroke belongs to (only if parts interleave), the radical, and the
   direct children with their labels and layouts.
+- **Parts tree.** `parts` in every reader follows the direct children from character to character. 850 characters have a
+  group that is no character by itself, such as 𭕄 above 凶 in 脳; the label text says how those are nested.
 
 After decoding: `calm` takes the ripple of rounding out of even edges, `place` fits shared parts into their boxes, and
 `thin` draws a smooth curve through the points, keeping corners and dropping points the curve passes through anyway.
@@ -21,8 +23,8 @@ After decoding: `calm` takes the ripple of rounding out of even edges, `place` f
 ## Layout
 
 `HZP1`, varints (characters, shared parts, clusters, correction clusters, 16, 4, labels, table bytes, directory bytes, long
-label bytes), previous-cluster groups, frequency tables, directory, labels longer than one character, clusters, shared
-parts, characters, CRC-32 (big endian).
+label bytes), previous-cluster groups, frequency tables, directory, the label text (labels longer than one character, then
+the inner layouts of `groups.py`; one per line), clusters, shared parts, characters, CRC-32 (big endian).
 
 Everything after the tables is static rANS: 12-bit tables, state in [2^23, 2^31), bytes in reading order. Numbers are a
 table symbol plus plain low bits (`coder.py`). Tables are numbered in the order of `CONTEXTS` in `read.py`.

@@ -20,15 +20,16 @@ await mkdir(path.join(dist, 'strokes'), { recursive: true });
 
 const info = JSON.parse(await readFile(path.join(root, 'strokes/strokes.json'), 'utf8'));
 await cp(path.join(root, 'strokes/strokes.hzp'), path.join(dist, 'strokes/strokes.hzp'));
-for (const file of ['style.css', 'unihan.tsv', 'brand/icon.svg', 'brand/figtree-black.woff2', ...(await readdir(path.join(site, 'brand/web'))).map(f => `brand/web/${f}`)]) await cp(path.join(site, file), path.join(dist, path.basename(file)));
+for (const file of ['robots.txt', 'sitemap.xml', 'style.css', 'unihan.tsv', 'brand/icon.svg', 'brand/figtree-black.woff2', ...(await readdir(path.join(site, 'brand/web'))).map(f => `brand/web/${f}`)]) await cp(path.join(site, file), path.join(dist, path.basename(file)));
 await cp(path.join(root, 'docs/overview.png'), path.join(dist, 'overview.png'));
 await cp(path.join(root, 'docs/licenses'), path.join(dist, 'licenses'), { recursive: true });
 await cp(path.join(root, 'NOTICE'), path.join(dist, 'licenses/NOTICE.txt'));
 // Set by the release workflow; a build on your own computer has no version.
 const version = process.env.VERSION ?? '0.0.0', published = (process.env.PUBLISHED ?? '').split(' ');
-const missing = [['npm', 'npm'], ['pub.dev', 'pub.dev'], ['maven', 'Maven Central']].filter(([key]) => !published.includes(key)).map(([, name]) => name);
+const registries = [['npm', 'npm', 'https://www.npmjs.com/org/carr-engineering'], ['pub.dev', 'pub.dev', 'https://pub.dev/packages/shenzhen_strokes'], ['maven', 'Maven Central', 'https://central.sonatype.com/namespace/engineering.carr']]
+  .filter(([key]) => published.includes(key)).map(([, name, url]) => `<a href="${url}">${name}</a>`);
 const releases = `<a href="https://github.com/carr-engineering/shenzhen-strokes/releases">${version === '0.0.0' ? 'Releases' : `Version ${version}`}</a>`;
-const release = `${releases}.${missing.length ? ` Not on ${new Intl.ListFormat('en', { type: 'disjunction' }).format(missing)} yet.` : ''}`;
+const release = `Free to use, also in commercial apps.${registries.length ? ` On ${new Intl.ListFormat('en').format(registries)}.` : ''} ${releases}`;
 const page = (await readFile(path.join(site, 'index.html'), 'utf8')).replaceAll('25,048', info.characters.toLocaleString('en')).replaceAll('1.2 MB', `${(info.bytes / 1e6).toFixed(1)} MB`);
 await writeFile(path.join(dist, 'index.html'), page.replace('<!--release-->', release));
 
@@ -50,6 +51,12 @@ for (const [name, skip] of [['flutter', /\.symbols$|\.map$|\.last_build_id$|canv
   else throw new Error(`The ${name} demo is missing: build it first (site/README.md)`);
 }
 await rm(kept, { recursive: true, force: true });
+// The demos run inside the page; on their own they are no search results.
+for (const name of ['react-native', 'flutter', 'kotlin']) {
+  const file = path.join(dist, 'run', name, 'index.html'), html = await readFile(file, 'utf8'), tag = '<meta name="robots" content="noindex">';
+  if (!html.includes('<head>')) throw new Error(`The ${name} demo has no <head>`);
+  if (!html.includes(tag)) await writeFile(file, html.replace('<head>', `<head>${tag}`));
+}
 await cp(path.join(root, 'strokes/strokes.hzp'), path.join(dist, 'run/flutter/assets/packages/shenzhen_strokes/assets/strokes.hzp'));
 
 const files = async dir => (await Promise.all((await readdir(dir, { withFileTypes: true })).map(e => e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]))).flat();

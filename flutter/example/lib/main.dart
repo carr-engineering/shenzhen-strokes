@@ -18,12 +18,15 @@ class _ExampleState extends State<Example> {
   late (String, bool) request = _read();
   late final _listener = ((web.Event _) {
     final next = _read();
-    if (next.$1 == request.$1) next.$2 ? controller.startQuiz() : controller.play();
+    if (next.$1 == request.$1)
+      next.$2 ? controller.startQuiz() : controller.play();
     setState(() => request = next);
   }).toJS;
 
   (String, bool) _read() {
-    final hash = web.window.location.hash, values = Uri.splitQueryString(hash.startsWith('#') ? hash.substring(1) : hash);
+    final hash = web.window.location.hash,
+        values = Uri.splitQueryString(
+            hash.startsWith('#') ? hash.substring(1) : hash);
     return (values['c'] ?? '永', values['mode'] == 'quiz');
   }
 
@@ -46,7 +49,10 @@ class _ExampleState extends State<Example> {
         child: LayoutBuilder(
           builder: (context, box) => Align(
             alignment: Alignment.topCenter,
-            child: HanziView(request.$1, controller: controller, size: box.biggest.shortestSide, start: request.$2 ? HanziStart.quiz : HanziStart.play),
+            child: HanziView(request.$1,
+                controller: controller,
+                size: box.biggest.shortestSide,
+                start: request.$2 ? HanziStart.quiz : HanziStart.play),
           ),
         ),
       );

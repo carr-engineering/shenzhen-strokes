@@ -68,6 +68,10 @@ class Pack:
         for _ in range(names):
             last += r.num("glyph")
             self.names.append(chr(last) if last else next(long))
+        self.layout = {}                                      # groups.py
+        for line in long:
+            k = next(i for i, x in enumerate(line) if x != "." and x not in OPS)
+            self.layout.update(dict.fromkeys(line[k:], line[:k]))
         rows = [[r.cnt("bytes") for _ in range(k)] for k in (len(self.start), -(-shared // self.per), clusters + fine)]
         assert r.x == LOW and r.at == at + head
         at += head + text
@@ -169,6 +173,29 @@ class Pack:
         its = [iter(p["strokes"]) for p in hit["parts"]]
         hit["strokes"] = [next(its[k]) for k in hit["owner"]]
         return hit
+
+    def parts(self, ch):
+        """The character as a tree down to its smallest parts: (label, layout, its strokes, parts).
+        No strokes are given below a part that is drawn with more or fewer strokes here than on its own."""
+        root = self.read(ch)
+        return root and self.divide(ch, list(range(len(root["owner"]))), root)
+
+    def divide(self, label, strokes, rec):
+        if not rec or len(rec["children"]) < 2:
+            return label, None, strokes, []
+        fits, kids = len(strokes) == len(rec["child"]), []
+        for q, (_, name) in enumerate(rec["children"]):
+            mine = [s for s, k in zip(strokes, rec["child"]) if k == q] if fits else []
+            kids.append(self.divide(name, mine, self.read(name) if len(name) == 1 else None))
+        layout, rest = iter(self.layout.get(label) or rec["op"] + "." * len(kids)), iter(kids)
+
+        def build(op):
+            if op == ".":
+                return next(rest)
+            inside = [build(next(layout)) for _ in range(3 if op in "⿲⿳" else 2)] if label in self.layout else list(rest)
+            return op + "".join(p[0] for p in inside), op, sorted(s for p in inside for s in p[2]), inside
+        _, op, _, inside = build(next(layout))
+        return label, op, strokes, inside
 
     def characters(self):
         out = []

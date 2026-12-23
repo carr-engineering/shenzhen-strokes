@@ -20,6 +20,7 @@ test('draws the same characters as the reference reader', async () => {
     assert.deepEqual(got.strokes.map(s => Number(s.isRadical)), want.radical, character);
     assert.deepEqual(got.childOfStroke, want.child, character);
     assert.deepEqual(got.children.map(c => [c.operator ?? '', c.label]), want.children, character);
+    assert.deepEqual(row(pack.parts(character)), want.tree, character);
     got.strokes.forEach((stroke, i) => {
       for (const [a, b] of [[stroke.coordinates, want.strokes[i][0]], [stroke.median.flat(), want.strokes[i][1]]]) {
         assert.equal(a.length, b.length, `${character} ${i}`);
@@ -42,8 +43,26 @@ test('reads every character, and each can be animated and practised', () => {
   }
 });
 
+test('takes every character apart as the parts table does, and shares out its strokes', async () => {
+  const table = new Map((await readFile(new URL('../../../strokes/tools/partgen/structure.tsv', import.meta.url), 'utf8')).split('\n').slice(1, -1).map(line => line.split('\t')));
+  let most = 0, deepest = 0;
+  for (const character of pack.characters()) {
+    const root = pack.parts(character), all = [];
+    const walk = (part, depth) => {
+      all.push(part); deepest = Math.max(deepest, depth);
+      const given = part.children.flatMap(child => child.strokes);
+      if (given.length) assert.deepEqual(given.sort((a, b) => a - b), part.strokes, character);
+      part.children.forEach(child => walk(child, depth + 1));
+    };
+    walk(root, 1); most = Math.max(most, all.length);
+    assert.equal(root.children.length ? root.operator + root.children.map(p => p.label).join('') : '', table.get(character), character);
+    assert.equal(root.strokes.length, pack.read(character).strokes.length, character);
+  }
+  assert.ok(most < 200 && deepest < 16, `${most} parts, ${deepest} levels`);
+});
+
 test('unknown and odd input gives null', () => {
-  for (const text of ['Z', '', '永永', '\ud800', '😀']) assert.equal(pack.read(text), null);
+  for (const text of ['Z', '', '永永', '\ud800', '😀']) { assert.equal(pack.read(text), null); assert.equal(pack.parts(text), null); }
 });
 
 test('refuses a file that was cut short or damaged', () => {
@@ -65,7 +84,7 @@ test('a hostile file with a valid checksum can only throw or give a bounded, che
     let open;
     try { open = new StrokePack(bad); } catch (error) { assert.ok(error instanceof Error); refused++; continue; }
     for (const character of '永龘的我') try {
-      const order = open.read(character);
+      const order = open.read(character); open.parts(character);
       if (order) { assert.ok(order.strokes.length <= 255); drawn++; }
     } catch (error) { assert.ok(error instanceof Error); refused++; }
   }
@@ -87,6 +106,7 @@ test('Hanzi Writer data has its shape and orientation', () => {
   assert.equal(new StrokeSession(order).startQuiz(), true);
 });
 
+const row = part => [part.label, part.operator, part.strokes, part.children.map(row)];
 function seal(d) {
   let crc = -1;
   for (let i = 0; i < d.length - 4; i++) { crc ^= d[i]; for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1; }

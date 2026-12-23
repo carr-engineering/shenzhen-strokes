@@ -82,7 +82,7 @@ jobs:
     name: Maven Central
     needs: guard
     if: vars.PUBLISH_MAVEN == 'true'
-    runs-on: macos-15 # the iOS parts are built on a Mac
+    runs-on: ubuntu-24.04 # Kotlin builds the iOS parts here too; ci.yml tests them on a Mac
     timeout-minutes: 60
     environment: maven-central
     steps:

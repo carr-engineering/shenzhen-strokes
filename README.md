@@ -1,7 +1,8 @@
 <h1><img src="site/brand/icon-rounded.svg" alt="" width="60" align="center">&nbsp; Shenzhen Strokes</h1>
 
 Stroke order for **25,048 hanzi** in one **1.2 MB** file. Watch a character being written, or write it and have each
-stroke checked. For web, React Native, Flutter and Kotlin.
+stroke checked. Or take it apart: 湖 is 氵 and 胡, 胡 is 古 and 月. For web, React Native, Flutter and
+Kotlin.
 
 [![The character 永 drawn stroke by stroke, and characters coloured by their parts](docs/overview.png)](https://strokes.carr.engineering)
 
@@ -32,7 +33,12 @@ hanzi.startQuiz(); // or write it
 | Kotlin: Android, iOS, desktop and web with Compose | `engineering.carr:shenzhen-strokes-compose` | [docs/kotlin.md](docs/kotlin.md) |
 | JavaScript without a user interface | `@carr-engineering/shenzhen-strokes-core` | [js/core](js/core/README.md) |
 
-The packages are not on npm, pub.dev or Maven Central yet. Versions are dates: `2026.1223.1` is the first release of
+The libraries are public and free to use, also in commercial apps. Get them from
+[npm](https://www.npmjs.com/org/carr-engineering), [pub.dev](https://pub.dev/packages/shenzhen_strokes) and
+[Maven Central](https://central.sonatype.com/namespace/engineering.carr); you need no account or key. The
+[licences](#data-sources) ask you to keep their texts in your app.
+
+Versions are dates: `2026.1223.1` is the first release of
 23 December 2026. Pin an exact version; [release notes](https://github.com/carr-engineering/shenzhen-strokes/releases)
 say when something breaks.
 

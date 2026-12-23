@@ -27,7 +27,7 @@ def one(a):
                          [round(900 - x if i & 1 else x, 2) for i, x in enumerate(v[read.NS:].reshape(-1))]])
         out[c] = {"op": h["op"].strip(), "parts": [P.names[p["label"]] for p in h["parts"]], "owner": h["owner"],
                   "radical": [int(x) for x in h["radical"]], "child": h["child"],
-                  "children": [[o.strip(), x] for o, x in h["children"]], "strokes": rows}
+                  "children": [[o.strip(), x] for o, x in h["children"]], "strokes": rows, "tree": P.parts(c)}
     return out
 
 
@@ -37,7 +37,8 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--every", type=int, default=400)
     a = ap.parse_args()
-    chars = read.Pack(Path(a.pack).read_bytes()).characters()[:: a.every]
+    # and some whose parts are grouped, have no code point, or are drawn with fewer strokes than on their own
+    chars = sorted({*read.Pack(Path(a.pack).read_bytes()).characters()[:: a.every], *"贏脳兼犀龘㒖㒫"}, key=ord)
     with ProcessPoolExecutor(4) as pool:
         out = {k: v for d in pool.map(one, [(a.pack, chars[i::16]) for i in range(16)]) for k, v in d.items()}
     text = json.dumps(dict(sorted(out.items())), ensure_ascii=False, separators=(",", ":")).encode()

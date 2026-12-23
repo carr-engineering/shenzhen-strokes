@@ -21,7 +21,14 @@ class HanziStyle {
     this.error = const Color(0xFFB34235),
     this.grid = const Color(0x29283D32),
     this.showGrid = true,
-    this.componentColors = const [Color(0xFF283D32), Color(0xFF3F6D50), Color(0xFF9E7338), Color(0xFF625C3D), Color(0xFF718861), Color(0xFFAE8B57)],
+    this.componentColors = const [
+      Color(0xFF283D32),
+      Color(0xFF3F6D50),
+      Color(0xFF9E7338),
+      Color(0xFF625C3D),
+      Color(0xFF718861),
+      Color(0xFFAE8B57)
+    ],
     this.revealWidth = 200,
     this.traceWidth = 34,
     this.medianStartExtension = 100,
@@ -37,7 +44,14 @@ class HanziStyle {
     trace: Color(0xFFD3AE6C),
     error: Color(0xFFEA8A7F),
     grid: Color(0x29D0DBCD),
-    componentColors: [Color(0xFFD0DBCD), Color(0xFF9FC39F), Color(0xFFD3AE6C), Color(0xFFACA77E), Color(0xFF7FAA84), Color(0xFFC2A078)],
+    componentColors: [
+      Color(0xFFD0DBCD),
+      Color(0xFF9FC39F),
+      Color(0xFFD3AE6C),
+      Color(0xFFACA77E),
+      Color(0xFF7FAA84),
+      Color(0xFFC2A078)
+    ],
   );
 
   final Color background, outline, stroke, radical, hint, trace, error, grid;
@@ -114,15 +128,18 @@ class HanziView extends StatefulWidget {
   final String? semanticLabel;
   final void Function(HanziLoadState state, Object? error)? onLoadState;
   final ValueChanged<StrokeResult>? onStrokeResult;
-  final void Function(int totalMistakes, List<int> mistakesPerStroke)? onComplete;
+  final void Function(int totalMistakes, List<int> mistakesPerStroke)?
+      onComplete;
 
   @override
   State<HanziView> createState() => _HanziViewState();
 }
 
-const _hintTime = Duration(milliseconds: 520), _flashTime = Duration(milliseconds: 220);
+const _hintTime = Duration(milliseconds: 520),
+    _flashTime = Duration(milliseconds: 220);
 
-class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMixin {
+class _HanziViewState extends State<HanziView>
+    with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final _repaint = _Repaint();
   StrokeSession? _session;
@@ -152,7 +169,8 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
       if (old.controller?._view == this) old.controller?._view = null;
       widget.controller?._view = this;
     }
-    if (old.character != widget.character || (old.strokes ?? HanziStrokes.instance) != _strokes) {
+    if (old.character != widget.character ||
+        (old.strokes ?? HanziStrokes.instance) != _strokes) {
       _load();
     } else {
       _session?.outlineVisible = widget.showOutline;
@@ -186,7 +204,10 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
         widget.onLoadState?.call(HanziLoadState.missing, null);
         return;
       }
-      final session = StrokeSession(order, animation: widget.animation, recognition: widget.recognition, hintAfterMistakes: widget.hintAfterMistakes)
+      final session = StrokeSession(order,
+          animation: widget.animation,
+          recognition: widget.recognition,
+          hintAfterMistakes: widget.hintAfterMistakes)
         ..outlineVisible = widget.showOutline;
       setState(() {
         _session = session;
@@ -229,7 +250,9 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
     final session = _session;
     if (session == null) return;
     if (!session.hintVisible) _hintFrom = null;
-    final moving = session.isPlaying || _flash || (session.hintVisible && _hintFrom == null);
+    final moving = session.isPlaying ||
+        _flash ||
+        (session.hintVisible && _hintFrom == null);
     if (moving && !_ticker.isActive) {
       _now = Duration.zero;
       _playFrom = null;
@@ -252,17 +275,21 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
       _flashFrom = null;
       _trace = const [];
     }
-    final hinting = session.hintVisible && now - (_hintFrom ??= now) < _hintTime;
+    final hinting =
+        session.hintVisible && now - (_hintFrom ??= now) < _hintTime;
     _repaint.now();
     if (!session.isPlaying && !_flash && !hinting && _session == session) {
       _ticker.stop();
-      if (_hintFrom != null) _hintFrom = -_hintTime; // stays fully drawn when the clock starts again
+      if (_hintFrom != null)
+        _hintFrom = -_hintTime; // stays fully drawn when the clock starts again
     }
   }
 
-  bool get _drawable => _session?.mode == HanziMode.quiz && !_session!.isComplete;
+  bool get _drawable =>
+      _session?.mode == HanziMode.quiz && !_session!.isComplete;
   double get _scale => 1024 / math.max(1, widget.size - 2 * widget.padding);
-  Offset _glyph(Offset at) => (at - Offset(widget.padding, widget.padding)) * _scale;
+  Offset _glyph(Offset at) =>
+      (at - Offset(widget.padding, widget.padding)) * _scale;
 
   void _down(PointerDownEvent e) {
     if (_pointer != null || !_drawable) return;
@@ -292,7 +319,8 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
     }
     _changed();
     widget.onStrokeResult?.call(result);
-    if (result.accepted && result.complete) widget.onComplete?.call(summary.$1, summary.$2);
+    if (result.accepted && result.complete)
+      widget.onComplete?.call(summary.$1, summary.$2);
   }
 
   void _cancel(PointerCancelEvent e) {
@@ -309,7 +337,9 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
         // Wins drags from a surrounding list while practising, so that a stroke does not scroll the page.
         child: RawGestureDetector(
           gestures: {
-            _DrawRecognizer: GestureRecognizerFactoryWithHandlers<_DrawRecognizer>(() => _DrawRecognizer(), (r) => r.wanted = () => _drawable),
+            _DrawRecognizer:
+                GestureRecognizerFactoryWithHandlers<_DrawRecognizer>(
+                    () => _DrawRecognizer(), (r) => r.wanted = () => _drawable),
           },
           child: Listener(
             behavior: HitTestBehavior.opaque,
@@ -317,7 +347,10 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
             onPointerMove: _move,
             onPointerUp: _up,
             onPointerCancel: _cancel,
-            child: RepaintBoundary(child: CustomPaint(size: Size.square(widget.size), painter: _Painter(this, widget.style, widget.padding))),
+            child: RepaintBoundary(
+                child: CustomPaint(
+                    size: Size.square(widget.size),
+                    painter: _Painter(this, widget.style, widget.padding))),
           ),
         ),
       );
@@ -326,7 +359,8 @@ class _HanziViewState extends State<HanziView> with SingleTickerProviderStateMix
 class _DrawRecognizer extends EagerGestureRecognizer {
   bool Function() wanted = () => false;
   @override
-  bool isPointerAllowed(PointerDownEvent event) => wanted() && super.isPointerAllowed(event);
+  bool isPointerAllowed(PointerDownEvent event) =>
+      wanted() && super.isPointerAllowed(event);
 }
 
 class _Repaint extends ChangeNotifier {
@@ -338,7 +372,11 @@ class _Drawing {
   _Drawing(this.order)
       : outlines = [for (final s in order.strokes) _outline(s)],
         lines = [
-          for (final s in order.strokes) [for (var i = 0; i < s.median.length; i += 2) Offset(s.median[i], s.median[i + 1])],
+          for (final s in order.strokes)
+            [
+              for (var i = 0; i < s.median.length; i += 2)
+                Offset(s.median[i], s.median[i + 1])
+            ],
         ];
   final StrokeOrder order;
   final List<Path> outlines;
@@ -364,7 +402,10 @@ Path _penPath(List<Offset> points, double share, double before) {
     left += (points[i] - points[i - 1]).distance;
   }
   left *= share;
-  final first = points[1] - points[0], start = first.distance == 0 ? points[0] : points[0] - first / first.distance * before;
+  final first = points[1] - points[0],
+      start = first.distance == 0
+          ? points[0]
+          : points[0] - first / first.distance * before;
   path
     ..moveTo(start.dx, start.dy)
     ..lineTo(points[0].dx, points[0].dy);
@@ -402,32 +443,49 @@ class _Painter extends CustomPainter {
     void partly(int i, double share, Color color) {
       canvas.save();
       canvas.clipPath(drawing.outlines[i]);
-      canvas.drawPath(_penPath(drawing.lines[i], share, style.medianStartExtension), pen(color, style.revealWidth));
+      canvas.drawPath(
+          _penPath(drawing.lines[i], share, style.medianStartExtension),
+          pen(color, style.revealWidth));
       canvas.restore();
     }
 
     for (var i = 0; i < drawing.outlines.length; i++) {
       final progress = session.progress(i), color = _color(drawing.order, i);
-      if (session.outlineVisible) canvas.drawPath(drawing.outlines[i], Paint()..color = style.outline);
+      if (session.outlineVisible)
+        canvas.drawPath(drawing.outlines[i], Paint()..color = style.outline);
       if (progress >= 1) {
         canvas.drawPath(drawing.outlines[i], Paint()..color = color);
       } else if (progress > 0) {
         partly(i, progress, color);
       }
-      if (i == session.currentStroke && session.mode == HanziMode.quiz && session.hintVisible) {
+      if (i == session.currentStroke &&
+          session.mode == HanziMode.quiz &&
+          session.hintVisible) {
         final from = view._hintFrom;
-        final share = from == null ? 0.0 : from.isNegative ? 1.0 : ((view._now - from).inMicroseconds / _hintTime.inMicroseconds).clamp(0.0, 1.0);
+        final share = from == null
+            ? 0.0
+            : from.isNegative
+                ? 1.0
+                : ((view._now - from).inMicroseconds / _hintTime.inMicroseconds)
+                    .clamp(0.0, 1.0);
         if (share > 0) partly(i, share, style.hint);
       }
     }
-    if (session.isComplete) canvas.drawRect(const Rect.fromLTWH(0, 0, 1024, 1024), pen(style.radical, 4 * scale)..strokeJoin = StrokeJoin.miter);
+    if (session.isComplete)
+      canvas.drawRect(const Rect.fromLTWH(0, 0, 1024, 1024),
+          pen(style.radical, 4 * scale)..strokeJoin = StrokeJoin.miter);
     final trace = view._trace;
-    if (trace.length > 1) canvas.drawPath(Path()..addPolygon(trace, false), pen(view._flash ? style.error : style.trace, style.traceWidth));
+    if (trace.length > 1)
+      canvas.drawPath(Path()..addPolygon(trace, false),
+          pen(view._flash ? style.error : style.trace, style.traceWidth));
   }
 
   Color _color(StrokeOrder order, int i) {
-    final stroke = order.strokes[i], colors = style.componentColors, part = stroke.componentIndex;
-    if (order.components.isNotEmpty && colors.isNotEmpty) return part == null ? style.stroke : colors[part % colors.length];
+    final stroke = order.strokes[i],
+        colors = style.componentColors,
+        part = stroke.componentIndex;
+    if (order.components.isNotEmpty && colors.isNotEmpty)
+      return part == null ? style.stroke : colors[part % colors.length];
     return stroke.isRadical ? style.radical : style.stroke;
   }
 
@@ -438,7 +496,8 @@ class _Painter extends CustomPainter {
     void dashed(Offset a, Offset b) {
       final length = (b - a).distance, step = (b - a) / length;
       for (var at = 0.0; at < length; at += 13 * scale) {
-        canvas.drawLine(a + step * at, a + step * math.min(at + 8 * scale, length), paint);
+        canvas.drawLine(
+            a + step * at, a + step * math.min(at + 8 * scale, length), paint);
       }
     }
 
@@ -449,5 +508,6 @@ class _Painter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Painter old) => old.style != style || old.padding != padding || old.view != view;
+  bool shouldRepaint(_Painter old) =>
+      old.style != style || old.padding != padding || old.view != view;
 }

@@ -24,4 +24,7 @@ and pen widths, `AnimationOptions` the speed, and `RecognitionOptions(leniency: 
 
 To read strokes without a widget: `final order = await HanziStrokes.instance.load('永');`
 
+To take a character apart level by level: `final root = await HanziStrokes.instance.parts('湖');` Its `children` are 氵 and
+胡, those of 胡 are 古 and 月, and so on. Every part has its layout (`operator`) and its `strokes`.
+
 The code is MIT. The drawings are under the Arphic Public License; the package adds both to Flutter's licence page.

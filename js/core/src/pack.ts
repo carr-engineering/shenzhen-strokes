@@ -1,4 +1,4 @@
-import type { PackedCharacter, Point, Stroke, StrokeChild } from './types.js';
+import type { CharacterPart, PackedCharacter, Point, Stroke, StrokeChild } from './types.js';
 
 /**
  * Reader for stroke packs (HZP1), ported from StrokePack.kt; the format is described in
@@ -17,6 +17,7 @@ export class StrokePack {
   private readonly partLabel: number[] = [];
   private readonly names: string[] = [];
   private readonly firstOf: number[] = [];
+  private readonly layouts = new Map<string, string>();
   private readonly modelAt: number[];
   private readonly partAt: number[];
   private readonly blockAt: number[];
@@ -45,7 +46,15 @@ export class StrokePack {
     for (let i = 0, last = 0; i < blocks; i++) this.firstOf.push(last += r.count(START));
     // Names longer than one character are listed at the end of the directory.
     const long = decodeUtf8(bytes.subarray(h.directoryAt + h.directorySize, h.bodyAt)).split('\n');
-    for (let i = 0, last = 0, k = 0; i < h.names; i++) { last += r.number(GLYPH); this.names.push(last ? String.fromCodePoint(last) : has(long, k++)); }
+    let named = 0;
+    for (let i = 0, last = 0; i < h.names; i++) { last += r.number(GLYPH); this.names.push(last ? String.fromCodePoint(last) : has(long, named++)); }
+    // What is left: a layout with a dot for each part, then the characters built that way.
+    for (const line of long.slice(named)) {
+      const layout = /^[.⿰-⿽]+/.exec(line)?.[0];
+      if (!layout) continue;
+      if (!isLayout(layout)) throw new Error('Invalid pack layouts');
+      for (const character of line.slice(layout.length)) this.layouts.set(character, layout);
+    }
     const [blockSizes, partSizes, modelSizes] = [blocks, Math.ceil(h.shared / h.perPart), h.clusters + h.corrections]
       .map(n => Array.from({ length: n }, () => r.count(BYTES)));
     r.finish(h.directoryAt + h.directorySize);
@@ -66,12 +75,7 @@ export class StrokePack {
 
   /** The character with its strokes and both groupings of them, or null if the pack lacks it. */
   read(character: string): PackedCharacter | null {
-    const cp = character.codePointAt(0);
-    if (cp === undefined || character.length !== (cp > 0xffff ? 2 : 1)) return null;
-    let low = 0, high = this.firstOf.length - 1;
-    while (low < high) { const mid = (low + high + 1) >>> 1; if (this.firstOf[mid]! <= cp) low = mid; else high = mid - 1; }
-    this.require?.([[this.blockAt[low]!, this.blockAt[low + 1]!]]);
-    const found = this.scan(low, cp);
+    const found = this.find(character);
     if (!found) return null;
     const { recipe, reader, ownSizes } = found;
     this.require?.(recipe.parts.filter(p => p.ref >= 0).map(p => { const b = Math.floor(p.ref / this.perPart); return [this.partAt[b]!, this.partAt[b + 1]!] as const; }));
@@ -94,7 +98,42 @@ export class StrokePack {
     };
   }
 
+  /** The character taken apart level by level, down to its smallest parts, or null if the pack lacks it. */
+  parts(character: string): CharacterPart | null {
+    const recipe = this.find(character)?.recipe;
+    let budget = MAX_PARTS;
+    const divide = (label: string, strokes: number[], made: Recipe | undefined, depth: number): CharacterPart => {
+      if (budget-- <= 0 || depth >= MAX_DEPTH) throw new Error('Corrupt pack: too many parts');
+      if (!made || made.children.length < 2) return { label, operator: null, strokes, children: [] };
+      const fits = strokes.length === made.childOf.length;
+      const children = made.children.map((child, q) =>
+        divide(child.label, fits ? strokes.filter((_, i) => made.childOf[i] === q) : [], this.find(child.label)?.recipe, depth + 1));
+      const layout = this.layouts.get(label);
+      if (!layout) return { label, operator: operator(made.op), strokes, children };
+      let at = 0, next = 0;
+      const group = (): CharacterPart => {
+        const op = has(layout, at++);
+        if (op === '.') return has(children, next++);
+        const inside = Array.from({ length: arity(op) }, group);
+        return { label: op + inside.map(p => p.label).join(''), operator: op, strokes: inside.flatMap(p => p.strokes).sort((a, b) => a - b), children: inside };
+      };
+      const whole = group();
+      if (next !== children.length) throw new Error('Corrupt pack: layout does not fit');
+      return { label, operator: whole.operator, strokes, children: whole.children };
+    };
+    return recipe ? divide(character, recipe.owner.map((_, i) => i), recipe, 0) : null;
+  }
+
   // ---- recipes
+
+  private find(character: string) {
+    const cp = character.codePointAt(0);
+    if (cp === undefined || character.length !== (cp > 0xffff ? 2 : 1)) return null;
+    let low = 0, high = this.firstOf.length - 1;
+    while (low < high) { const mid = (low + high + 1) >>> 1; if (this.firstOf[mid]! <= cp) low = mid; else high = mid - 1; }
+    this.require?.([[this.blockAt[low]!, this.blockAt[low + 1]!]]);
+    return this.scan(low, cp);
+  }
 
   private scan(block: number, wanted: number, seen?: (cp: number) => void) {
     const r = new Coder(this.d, this.blockAt[block]!, this.tables), ownSizes: number[] = [];
@@ -230,6 +269,15 @@ const AMOUNT = 8, NEXT = 38, FIRST = 40, MOVES = 42, BUMP = 43, EXACT = 44, MORE
 
 /** No real character comes near this; it keeps a hostile file from asking for huge arrays. */
 const MAX_STROKES = 255;
+/** No character has more than 8 levels or 26 parts. */
+const MAX_DEPTH = 32, MAX_PARTS = 2048;
+const arity = (op: string) => op === '⿲' || op === '⿳' ? 3 : 2;
+/** Exactly one whole layout, and no longer than a real one could be. */
+function isLayout(text: string): boolean {
+  let open = 1;
+  for (let i = 0; i < text.length && open > 0; i++) { open += text[i] === '.' ? -1 : arity(text[i]!) - 1; if (open === 0) return i === text.length - 1 && i < 64; }
+  return false;
+}
 function limit(value: number, most: number): number { if (value > most) throw new Error('Corrupt pack: value out of range'); return value; }
 /** Looks up an index that came from the file. */
 function has<T>(list: ArrayLike<T>, index: number): T {

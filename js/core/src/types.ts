@@ -24,6 +24,17 @@ export interface StrokeOrder {
 
 export interface StrokeChild { readonly label: string; readonly operator: string | null }
 
+/** One part of a character, with the parts it is made of in turn. */
+export interface CharacterPart {
+  /** A character; or a layout such as `⿱𭕄凶` for a group that is no character by itself; or `&…;` for the few parts Unicode lacks. */
+  readonly label: string;
+  /** How `children` are placed, such as ⿰, or null for a smallest part. */
+  readonly operator: string | null;
+  /** Indexes into the whole character's strokes. Empty below a part written with more or fewer strokes here than alone. */
+  readonly strokes: readonly number[];
+  readonly children: readonly CharacterPart[];
+}
+
 /** A character from a stroke pack, which also knows its direct children: 氵 and 工 for 江. */
 export interface PackedCharacter extends StrokeOrder {
   /** Layout of the direct children, such as ⿰, or null for a single shape. */

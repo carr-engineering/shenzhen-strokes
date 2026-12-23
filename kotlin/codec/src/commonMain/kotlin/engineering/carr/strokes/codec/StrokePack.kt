@@ -13,6 +13,19 @@ import kotlin.math.sqrt
 public class StrokeChild(public val label: String, public val operator: String?)
 
 /**
+ * One part of a character, with the parts it is made of in turn. [label] is a character, or a layout such as `⿱𭕄凶`
+ * for a group that is no character by itself, or `&…;` for the few parts Unicode lacks. [operator] says how [children]
+ * are placed (⿰, ⿱ ...). [strokes] are indexes into the whole character's strokes; they are empty below a part that is
+ * written with more or fewer strokes in this character than alone.
+ */
+public class CharacterPart(
+    public val label: String,
+    public val operator: String?,
+    public val strokes: List<Int>,
+    public val children: List<CharacterPart>,
+)
+
+/**
  * A decoded character. [order] groups its strokes by the smallest parts (down to radicals);
  * [childOfStroke] groups the same strokes by the direct [children]. [operator] is the top layout.
  */
@@ -43,6 +56,7 @@ public class StrokePack(bytes: ByteArray) {
     private val partLabel: IntArray
     private val names: Array<String>
     private val firstOf: IntArray
+    private val layouts = HashMap<String, String>()
     private val modelAt: IntArray
     private val partAt: IntArray
     private val blockAt: IntArray
@@ -88,6 +102,15 @@ public class StrokePack(bytes: ByteArray) {
         val long = data.decodeToString(directoryAt + directorySize, directoryAt + directorySize + textSize).split('\n').iterator()
         last = 0
         names = Array(nameCount) { last += r.number(GLYPH); if (last == 0) long.next() else scalarString(last) }
+        // What is left: a layout with a dot for each part, then the characters built that way.
+        for (line in long) {
+            val end = line.indexOfFirst { it != '.' && it !in OPERATORS }
+            if (end <= 0) continue
+            val layout = line.substring(0, end)
+            require(isLayout(layout)) { "Invalid pack layouts" }
+            var i = end
+            while (i < line.length) { val n = if (line[i].isHighSurrogate()) 2 else 1; layouts[line.substring(i, minOf(i + n, line.length))] = layout; i += n }
+        }
         val sizes = arrayOf(blocks, (shared + perPartBlock - 1) / perPartBlock, clusterCount + corrections).map { n -> IntArray(n) { r.count(BYTES) } }
         r.finish(directoryAt + directorySize)
         var at = directoryAt + directorySize + textSize
@@ -115,15 +138,38 @@ public class StrokePack(bytes: ByteArray) {
         throw IllegalArgumentException("Corrupt pack: index out of range", failure)
     }
 
-    private fun build(character: String): PackedCharacter? {
-        val cp = scalarCodePoint(character) ?: return null
-        var low = 0
-        var high = firstOf.size - 1
-        while (low < high) {
-            val mid = (low + high + 1) ushr 1
-            if (firstOf[mid] <= cp) low = mid else high = mid - 1
+    /** The character taken apart level by level, down to its smallest parts, or null if the pack lacks it. */
+    public fun parts(character: String): CharacterPart? = try {
+        find(character)?.let { found -> var budget = MAX_PARTS; divide(character, List(found.recipe.owner.size) { it }, found.recipe, 0) { require(budget-- > 0) { "Corrupt pack: too many parts" } } }
+    } catch (failure: IndexOutOfBoundsException) {
+        throw IllegalArgumentException("Corrupt pack: index out of range", failure)
+    }
+
+    private fun divide(label: String, strokes: List<Int>, recipe: Recipe?, depth: Int, spend: () -> Unit): CharacterPart {
+        spend()
+        require(depth < MAX_DEPTH) { "Corrupt pack: parts without end" }
+        if (recipe == null || recipe.children.size < 2) return CharacterPart(label, null, strokes, emptyList())
+        val fits = strokes.size == recipe.childOf.size
+        val parts = recipe.children.mapIndexed { q, child ->
+            val mine = if (fits) strokes.filterIndexed { i, _ -> recipe.childOf[i] == q } else emptyList()
+            divide(child.label, mine, find(child.label)?.recipe, depth + 1, spend)
         }
-        val found = scan(low, cp) {} ?: return null
+        val layout = layouts[label] ?: return CharacterPart(label, operator(recipe.operator), strokes, parts)
+        require(layout.count { it == '.' } == parts.size) { "Corrupt pack: layout does not fit" }
+        var at = 0
+        var next = 0
+        fun group(): CharacterPart {
+            val op = layout[at++]
+            if (op == '.') return parts[next++]
+            val inside = List(arity(op)) { group() }
+            return CharacterPart(op + inside.joinToString("") { it.label }, op.toString(), inside.flatMap { it.strokes }.sorted(), inside)
+        }
+        val whole = group()
+        return CharacterPart(label, whole.operator, strokes, whole.children)
+    }
+
+    private fun build(character: String): PackedCharacter? {
+        val found = find(character) ?: return null
         val recipe = found.recipe
         val own = HashMap<Int, Array<DoubleArray>>()
         val lastOwn = recipe.parts.maxOf { it.own }
@@ -145,6 +191,17 @@ public class StrokePack(bytes: ByteArray) {
     }
 
     // ---- recipes
+
+    private fun find(character: String): Found? {
+        val cp = scalarCodePoint(character) ?: return null
+        var low = 0
+        var high = firstOf.size - 1
+        while (low < high) {
+            val mid = (low + high + 1) ushr 1
+            if (firstOf[mid] <= cp) low = mid else high = mid - 1
+        }
+        return scan(low, cp) {}
+    }
 
     private class PartUse(val own: Int, val ref: Int, val size: Int, val label: Int, val box: IntArray?, val weights: IntArray?)
     private class Recipe(val operator: Int, val parts: List<PartUse>, val owner: IntArray, val radical: BooleanArray, val children: List<StrokeChild>, val childOf: IntArray)
@@ -321,6 +378,9 @@ public class StrokePack(bytes: ByteArray) {
 
 /** No real character comes near this; it keeps a hostile file from asking for huge arrays. */
 private const val MAX_STROKES = 255
+/** No character has more than 8 levels or 26 parts. */
+private const val MAX_DEPTH = 32
+private const val MAX_PARTS = 2048
 private fun limit(value: Int, most: Int): Int { require(value in 0..most) { "Corrupt pack: value out of range" }; return value }
 
 private const val SIDE = 32
@@ -683,4 +743,16 @@ private class Bytes(private val d: ByteArray, var at: Int, private val end: Int)
             shift += 7
         }
     }
+}
+
+private fun arity(op: Char): Int = if (op == '⿲' || op == '⿳') 3 else 2
+
+/** Exactly one whole layout, and no longer than a real one could be. */
+private fun isLayout(text: String): Boolean {
+    var open = 1
+    for ((i, c) in text.withIndex()) {
+        open += if (c == '.') -1 else if (c == ' ') return false else arity(c) - 1
+        if (open == 0) return i == text.length - 1 && i < 64
+    }
+    return false
 }

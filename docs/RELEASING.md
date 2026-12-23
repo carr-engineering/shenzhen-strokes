@@ -64,11 +64,9 @@ python3 .github/scripts/version.py set 2026.1223.1 && python3 strokes/update.py
 
 1. On central.sonatype.com add the namespace `engineering.carr`, and put the key it shows into a DNS TXT record of
    `carr.engineering`.
-2. Make a user token there, and a GPG key whose public half is on `keys.openpgp.org`.
+2. Make a user token there, and an RSA GPG key whose public half is on `keyserver.ubuntu.com`.
 3. Add the repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (the exported private key)
    and `SIGNING_KEY_PASSWORD`.
-
-Then remove "not on npm…" from the main README. The site changes by itself.
 
 ## The site's key
 

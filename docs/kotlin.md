@@ -59,6 +59,15 @@ All are `engineering.carr:shenzhen-strokes-…`, all with the same version.
 
 Your own file: `PackedStrokeOrderProvider(source, scope)` from `data`, with a source that returns the bytes.
 
+## Parts of a character
+
+```kotlin
+val root = strokes.parts("湖") // children: 氵 and 胡; those of 胡: 古 and 月; and so on
+```
+
+Every `CharacterPart` has a label, its layout (`operator`, such as ⿰), its children, and its strokes as indexes into the
+character's own, for colouring or tapping it.
+
 ## Without a user interface
 
 `StrokeSession(order)` holds playback and practice. Call `play()`, then `advanceAnimation(elapsedMillis)` with the time

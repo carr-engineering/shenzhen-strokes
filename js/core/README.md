@@ -20,7 +20,10 @@ practice.submitStroke([[420, 110], [560, 210]]); // { accepted, status, … }
 - `createPackProvider({ url })` downloads about 140 KB for the first character and a few KB for later ones, if the server
   supports byte ranges. Otherwise it loads the whole 1.2 MB file once. Pass `bytes` if you already have the file.
 - `new StrokePack(bytes)` reads a file you already have, without promises. `characters()` lists what it holds.
-- Each character has `children` (its direct parts) and `components` (its smallest parts), and each stroke says which it belongs to.
+- `strokes.parts('湖')` takes a character apart level by level: 湖 is 氵 and 胡, 胡 is 古 and 月, and so on. Every part has a
+  `label`, a layout (`operator`, such as ⿰), its `children`, and its `strokes` as indexes into the character's own, for
+  colouring or tapping it.
+- `load` also gives the direct parts (`children`) and the smallest ones (`components`), and each stroke says which it belongs to.
 - `toHanziWriter(order)` gives the data format of Hanzi Writer, for its `charDataLoader`.
 
 The strokes are in `@carr-engineering/shenzhen-strokes-data`. Code: MIT.

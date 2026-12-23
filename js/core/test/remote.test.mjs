@@ -30,6 +30,7 @@ test('fetches only the pieces a character needs', async () => {
   assert.ok(s.sent - first < 250_000, `${s.sent - first} bytes for ten more`);
   const before = s.requests; await provider.load('永'); assert.equal(s.requests, before);
   console.log(`first character ${first} bytes, ten more ${s.sent - first} bytes, ${s.requests} requests`);
+  assert.deepEqual(await provider.parts('贏'), whole.parts('贏')); assert.equal(await provider.parts('Z'), null);
   assert.equal(await provider.load('Z'), null); assert.equal(await provider.load(' '), null);
   assert.equal((await provider.characters()).length, whole.characterCount);
 });

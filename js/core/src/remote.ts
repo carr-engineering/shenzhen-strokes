@@ -1,5 +1,5 @@
 import { readHead, StrokePack, type Range } from './pack.js';
-import type { PackedCharacter } from './types.js';
+import type { CharacterPart, PackedCharacter } from './types.js';
 
 export interface PackProviderOptions {
   /** Address of strokes.hzp. Use one that changes with the data, such as strokes.hzp?v=2: a page must not mix two versions. */
@@ -15,6 +15,8 @@ export interface PackProviderOptions {
 
 export interface PackProvider {
   load(character: string, signal?: AbortSignal): Promise<PackedCharacter | null>;
+  /** The first character taken apart level by level, down to its smallest parts, or null if there is no drawing. */
+  parts(character: string): Promise<CharacterPart | null>;
   characters(): Promise<string[]>;
 }
 
@@ -73,6 +75,7 @@ export function createPackProvider(options: PackProviderOptions = {}): PackProvi
       }
       return found;
     },
+    parts: async text => { const character = Array.from(text.trim())[0]; return character ? run(pack => pack.parts(character)) : null; },
     characters: () => run(pack => pack.characters()),
   };
 }

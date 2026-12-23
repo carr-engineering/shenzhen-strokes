@@ -12,9 +12,11 @@ class StrokePack {
 
   StrokePack._(this._d) {
     if (_d.length < 32) throw const FormatException('Invalid pack length');
-    if (_d[0] != 72 || _d[1] != 90 || _d[2] != 80 || _d[3] != 49) throw const FormatException('Unsupported pack version');
+    if (_d[0] != 72 || _d[1] != 90 || _d[2] != 80 || _d[3] != 49)
+      throw const FormatException('Unsupported pack version');
     final end = _d.length - 4;
-    if (_crc32(_d, end) != ByteData.sublistView(_d).getUint32(end)) throw const FormatException('Pack checksum mismatch');
+    if (_crc32(_d, end) != ByteData.sublistView(_d).getUint32(end))
+      throw const FormatException('Pack checksum mismatch');
     final head = _Bytes(_d, 4);
     characterCount = _limit(head.uv(), 200000);
     final shared = _limit(head.uv(), 200000);
@@ -22,15 +24,27 @@ class StrokePack {
     final corrections = _limit(head.uv(), 1024);
     _perBlock = _limit(head.uv(), 1024);
     _perPart = _limit(head.uv(), 1024);
-    final nameCount = _limit(head.uv(), 200000), tableSize = head.uv(), directorySize = head.uv(), textSize = head.uv();
-    if (characterCount == 0 || shared == 0 || _clusterCount == 0 || _perBlock == 0 || _perPart == 0) throw const FormatException('Invalid pack counts');
+    final nameCount = _limit(head.uv(), 200000),
+        tableSize = head.uv(),
+        directorySize = head.uv(),
+        textSize = head.uv();
+    if (characterCount == 0 ||
+        shared == 0 ||
+        _clusterCount == 0 ||
+        _perBlock == 0 ||
+        _perPart == 0) throw const FormatException('Invalid pack counts');
     var at = head.at;
     _groupOf = Uint8List.sublistView(_d, at, at + _clusterCount + 1);
-    final directoryAt = at + _clusterCount + 1 + tableSize, bodyAt = directoryAt + directorySize + textSize;
+    final directoryAt = at + _clusterCount + 1 + tableSize,
+        bodyAt = directoryAt + directorySize + textSize;
     if (bodyAt > end) throw const FormatException('Invalid pack length');
     head.at = at + _clusterCount + 1;
-    _tables = [for (var c = 0; c < _contexts; c++) _Table([for (var i = _limit(head.uv(), 4096); i > 0; i--) head.uv()])];
-    if (head.at != directoryAt) throw const FormatException('Invalid pack tables');
+    _tables = [
+      for (var c = 0; c < _contexts; c++)
+        _Table([for (var i = _limit(head.uv(), 4096); i > 0; i--) head.uv()])
+    ];
+    if (head.at != directoryAt)
+      throw const FormatException('Invalid pack tables');
     final r = _Coder(_d, directoryAt, _tables);
     for (var i = 0; i < shared; i++) {
       _partSize.add(_limit(r.count(_size) + 1, _maxStrokes));
@@ -41,17 +55,36 @@ class StrokePack {
       _firstOf.add(last += r.count(_start));
     }
     // Names longer than one character are listed at the end of the directory.
-    final long = utf8.decode(Uint8List.sublistView(_d, directoryAt + directorySize, bodyAt)).split('\n');
-    for (var i = 0, last = 0, k = 0; i < nameCount; i++) {
+    final long = utf8
+        .decode(Uint8List.sublistView(_d, directoryAt + directorySize, bodyAt))
+        .split('\n');
+    var named = 0;
+    for (var i = 0, last = 0; i < nameCount; i++) {
       last += r.number(_glyph);
-      _names.add(last == 0 ? long[k++] : String.fromCharCode(last));
+      _names.add(last == 0 ? long[named++] : String.fromCharCode(last));
+    }
+    // What is left: a layout with a dot for each part, then the characters built that way.
+    for (final line in long.skip(named)) {
+      final layout = RegExp('^[.⿰-⿽]+').stringMatch(line);
+      if (layout == null) continue;
+      if (!_isLayout(layout))
+        throw const FormatException('Invalid pack layouts');
+      for (final cp in line.substring(layout.length).runes) {
+        _layouts[String.fromCharCode(cp)] = layout;
+      }
     }
     final sizes = [
-      for (final n in [blocks, (shared / _perPart).ceil(), _clusterCount + corrections]) [for (var i = 0; i < n; i++) r.count(_bytes)]
+      for (final n in [
+        blocks,
+        (shared / _perPart).ceil(),
+        _clusterCount + corrections
+      ])
+        [for (var i = 0; i < n; i++) r.count(_bytes)]
     ];
     r.finish(directoryAt + directorySize);
     at = bodyAt;
-    List<int> offsets(List<int> row) => [at, for (final size in row) at += size];
+    List<int> offsets(List<int> row) =>
+        [at, for (final size in row) at += size];
     _modelAt = offsets(sizes[2]);
     _partAt = offsets(sizes[1]);
     _blockAt = offsets(sizes[0]);
@@ -67,6 +100,7 @@ class StrokePack {
   late final List<_Cluster?> _clusters;
   final List<int> _partSize = [], _partLabel = [], _firstOf = [];
   final List<String> _names = [];
+  final Map<String, String> _layouts = {};
 
   /// All characters in code-point order. Reads every recipe, which takes a moment.
   List<String> characters() => _guard(() {
@@ -78,12 +112,60 @@ class StrokePack {
       });
 
   /// The character with its strokes, or null if the pack lacks it.
-  StrokeOrder? read(String character) {
-    final runes = character.runes;
-    return runes.length == 1 ? _guard(() => _build(character, runes.first)) : null;
+  StrokeOrder? read(String character) => _guard(() => _build(character));
+
+  /// The character taken apart level by level, down to its smallest parts, or null if the pack lacks it.
+  CharacterPart? parts(String character) => _guard(() {
+        final recipe = _find(character)?.recipe;
+        if (recipe == null) return null;
+        _budget = _maxParts;
+        return _divide(character,
+            [for (var i = 0; i < recipe.owner.length; i++) i], recipe, 0);
+      });
+
+  int _budget = 0;
+
+  CharacterPart _divide(
+      String label, List<int> strokes, _Recipe? recipe, int depth) {
+    if (_budget-- <= 0 || depth >= _maxDepth)
+      throw const FormatException('Corrupt pack: too many parts');
+    if (recipe == null || recipe.children.length < 2)
+      return CharacterPart(label, null, strokes, const []);
+    final fits = strokes.length == recipe.childOf.length;
+    final children = [
+      for (var q = 0; q < recipe.children.length; q++)
+        _divide(
+            recipe.children[q].label,
+            [
+              if (fits)
+                for (var i = 0; i < strokes.length; i++)
+                  if (recipe.childOf[i] == q) strokes[i]
+            ],
+            _find(recipe.children[q].label)?.recipe,
+            depth + 1)
+    ];
+    final layout = _layouts[label];
+    if (layout == null)
+      return CharacterPart(label, _operator(recipe.op), strokes, children);
+    var at = 0, next = 0;
+    CharacterPart group() {
+      final op = layout[at++];
+      if (op == '.') return children[next++];
+      final inside = [for (var i = _arity(op); i > 0; i--) group()];
+      return CharacterPart(op + inside.map((p) => p.label).join(), op,
+          [for (final p in inside) ...p.strokes]..sort(), inside);
+    }
+
+    final whole = group();
+    if (next != children.length)
+      throw const FormatException('Corrupt pack: layout does not fit');
+    return CharacterPart(label, whole.operator, strokes, whole.children);
   }
 
-  StrokeOrder? _build(String character, int cp) {
+  _Found? _find(String character) {
+    final runes = character.runes;
+    if (runes.length != 1) return null;
+    final cp = runes.first;
     var low = 0, high = _firstOf.length - 1;
     while (low < high) {
       final mid = (low + high + 1) >> 1;
@@ -93,19 +175,30 @@ class StrokePack {
         high = mid - 1;
       }
     }
-    final found = _scan(low, cp, null);
+    return _scan(low, cp, null);
+  }
+
+  StrokeOrder? _build(String character) {
+    final found = _find(character);
     if (found == null) return null;
     final recipe = found.recipe;
     // Parts of its own follow the recipes in the order they are listed, so all up to the last are read.
     final lastOwn = recipe.parts.map((p) => p.own).reduce(math.max);
-    final own = [for (var k = 0; k <= lastOwn; k++) _strokes(found.reader, found.ownSizes[k])];
-    final placed = [for (final p in recipe.parts) p.own >= 0 ? own[p.own] : _place(_shared(p.ref), p.box, p.weights)];
+    final own = [
+      for (var k = 0; k <= lastOwn; k++)
+        _strokes(found.reader, found.ownSizes[k])
+    ];
+    final placed = [
+      for (final p in recipe.parts)
+        p.own >= 0 ? own[p.own] : _place(_shared(p.ref), p.box, p.weights)
+    ];
     final next = List.filled(placed.length, 0);
     return StrokeOrder(
       character: character,
       strokes: [
         for (var i = 0; i < recipe.owner.length; i++)
-          _stroke(placed[recipe.owner[i]][next[recipe.owner[i]]++], recipe.radical[i], recipe.owner[i]),
+          _stroke(placed[recipe.owner[i]][next[recipe.owner[i]]++],
+              recipe.radical[i], recipe.owner[i]),
       ],
       components: [for (final p in recipe.parts) _names[p.label]],
       operator: _operator(recipe.op),
@@ -116,7 +209,10 @@ class StrokePack {
 
   Stroke _stroke(Float64List v, bool radical, int part) => Stroke(
         curves: _outline(v),
-        median: Float64List.fromList([for (var k = 2 * _sides; k < 2 * _points; k++) k.isOdd ? _yBase - v[k] : v[k]]),
+        median: Float64List.fromList([
+          for (var k = 2 * _sides; k < 2 * _points; k++)
+            k.isOdd ? _yBase - v[k] : v[k]
+        ]),
         isRadical: radical,
         componentIndex: part,
       );
@@ -139,7 +235,9 @@ class StrokePack {
   }
 
   _Recipe _recipe(_Coder r, List<int> before, List<int> ownSizes) {
-    final n = _limit(r.count(_parts) + 1, _maxStrokes), op = r.symbol(_op), parts = <_PartUse>[];
+    final n = _limit(r.count(_parts) + 1, _maxStrokes),
+        op = r.symbol(_op),
+        parts = <_PartUse>[];
     for (var k = 0; k < n; k++) {
       final t = r.symbol(_ref);
       if (t == 0) {
@@ -148,28 +246,45 @@ class StrokePack {
         ownSizes.add(size);
         continue;
       }
-      final ref = t == 1 || t == 3 ? before[k] : r.count(_rank), size = _partSize[ref];
+      final ref = t == 1 || t == 3 ? before[k] : r.count(_rank),
+          size = _partSize[ref];
       final label = t > 2 ? r.count(_label) : _partLabel[ref];
       final box = [for (var i = 0; i < 4; i++) r.number(_box + i)];
       var last = 0;
-      final weights = [for (var i = 0; i < size; i++) last = r.number(_weights + last.clamp(-2, 2) + 2)];
+      final weights = [
+        for (var i = 0; i < size; i++)
+          last = r.number(_weights + last.clamp(-2, 2) + 2)
+      ];
       parts.add(_PartUse(-1, ref, size, label, box, weights));
     }
     final total = _limit(parts.fold(0, (sum, p) => sum + p.size), _maxStrokes);
     final owner = r.symbol(_mixed) == 1
         ? [for (var i = 0; i < total; i++) r.symbol(_owner)]
-        : [for (var k = 0; k < n; k++) for (var i = 0; i < parts[k].size; i++) k];
+        : [
+            for (var k = 0; k < n; k++)
+              for (var i = 0; i < parts[k].size; i++) k
+          ];
     final rad = r.count(_radical);
-    final radical = [for (final k in owner) rad == 1 ? r.raw(1) == 1 : k == rad - 2];
-    final kids = r.count(_kids), plain = kids.isEven, childCount = _limit((kids >> 1) + 1, _maxStrokes);
-    final of = [for (var i = 0; i < (plain ? n : total); i++) childCount == 1 ? 0 : r.symbol(_kid)];
+    final radical = [
+      for (final k in owner) rad == 1 ? r.raw(1) == 1 : k == rad - 2
+    ];
+    final kids = r.count(_kids),
+        plain = kids.isEven,
+        childCount = _limit((kids >> 1) + 1, _maxStrokes);
+    final of = [
+      for (var i = 0; i < (plain ? n : total); i++)
+        childCount == 1 ? 0 : r.symbol(_kid)
+    ];
     final children = <StrokeChild>[];
     for (var q = 0; q < childCount; q++) {
       final o = r.symbol(_kidOp), at = of.indexOf(q);
-      final label = r.symbol(_named) == 1 ? parts[plain ? at : owner[at]].label : r.count(_label);
+      final label = r.symbol(_named) == 1
+          ? parts[plain ? at : owner[at]].label
+          : r.count(_label);
       children.add(StrokeChild(_names[label], _operator(o)));
     }
-    return _Recipe(op, parts, owner, radical, children, plain ? [for (final k in owner) of[k]] : of);
+    return _Recipe(op, parts, owner, radical, children,
+        plain ? [for (final k in owner) of[k]] : of);
   }
 
   // ---- shapes: 32 points along each side of a stroke, tips shared, then 8 along its centre; x, y pairs, y up
@@ -179,7 +294,12 @@ class StrokePack {
     if (known != null) return known;
     final r = _Coder(_d, _modelAt[j], _tables);
     final n = _limit(r.count(_shift), 64), mean = r.running(_mean, 0.5);
-    final guess = j >= _clusterCount ? const <double>[] : [for (var i = 0; i < 30; i++) r.number(_guess) * (i % 15 == 0 ? 0.25 : 1 / 512)];
+    final guess = j >= _clusterCount
+        ? const <double>[]
+        : [
+            for (var i = 0; i < 30; i++)
+              r.number(_guess) * (i % 15 == 0 ? 0.25 : 1 / 512)
+          ];
     final classes = <int>[], directions = <Float64List>[];
     for (var i = 0; i < n; i++) {
       final shift = _limit(r.count(_shift), 30);
@@ -191,7 +311,8 @@ class StrokePack {
   }
 
   List<Float64List> _shared(int ref) {
-    final first = ref - ref % _perPart, r = _Coder(_d, _partAt[first ~/ _perPart], _tables);
+    final first = ref - ref % _perPart,
+        r = _Coder(_d, _partAt[first ~/ _perPart], _tables);
     for (var k = first; k < ref; k++) {
       _strokes(r, _partSize[k]);
     }
@@ -214,7 +335,9 @@ class StrokePack {
         }
         extra.addTo(v, r);
       }
-      final start = prev == null ? _first : _next, zx = r.number(start), zy = r.number(start + 1);
+      final start = prev == null ? _first : _next,
+          zx = r.number(start),
+          zy = r.number(start + 1);
       var x = 512.0, y = 388.0;
       if (prev != null) {
         final f = _features(prev, v);
@@ -242,7 +365,9 @@ class StrokePack {
         }
       } else {
         for (var m = 0; m < moves; m++) {
-          final at = r.raw(6), dx = r.number(_bump) * _step, dy = r.number(_bump) * _step;
+          final at = r.raw(6),
+              dx = r.number(_bump) * _step,
+              dy = r.number(_bump) * _step;
           for (var o = -2; o <= 2; o++) {
             final k = _ringPoint((at + o + _ring) % _ring);
             v[2 * k] += _kernel[o + 2] * dx;
@@ -269,13 +394,15 @@ T _guard<T>(T Function() work) {
 }
 
 class _PartUse {
-  const _PartUse(this.own, this.ref, this.size, this.label, [this.box = const [], this.weights = const []]);
+  const _PartUse(this.own, this.ref, this.size, this.label,
+      [this.box = const [], this.weights = const []]);
   final int own, ref, size, label;
   final List<int> box, weights;
 }
 
 class _Recipe {
-  const _Recipe(this.op, this.parts, this.owner, this.radical, this.children, this.childOf);
+  const _Recipe(this.op, this.parts, this.owner, this.radical, this.children,
+      this.childOf);
   final int op;
   final List<_PartUse> parts;
   final List<int> owner, childOf;
@@ -308,7 +435,13 @@ class _Cluster {
   }
 }
 
-const _yBase = 900.0, _side = 32, _sides = 64, _points = 72, _ring = 62, _step = 2.0, _whole = 3;
+const _yBase = 900.0,
+    _side = 32,
+    _sides = 64,
+    _points = 72,
+    _ring = 62,
+    _step = 2.0,
+    _whole = 3;
 const _operators = ' ⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻⿼⿽';
 const _kernel = [0.2, 0.7, 1.0, 0.7, 0.2];
 
@@ -316,13 +449,62 @@ const _kernel = [0.2, 0.7, 1.0, 0.7, 0.2];
 int _ringPoint(int i) => i < _side ? i : _sides - 2 - (i - _side);
 
 // Table numbers, in the order the pack stores them.
-const _amount = 8, _next = 38, _first = 40, _moves = 42, _bump = 43, _exact = 44, _more = 45, _fine = 46, _basis = 47, _mean = 48, _shift = 49;
-const _class = 50, _guess = 51, _size = 52, _bytes = 53, _label = 54, _start = 55, _glyph = 56, _gap = 57, _parts = 58, _op = 59, _ref = 60, _rank = 61;
-const _box = 62, _weights = 66, _solo = 71, _mixed = 72, _owner = 73, _radical = 74, _kids = 75, _kid = 76, _kidOp = 77, _named = 78, _contexts = 79;
+const _amount = 8,
+    _next = 38,
+    _first = 40,
+    _moves = 42,
+    _bump = 43,
+    _exact = 44,
+    _more = 45,
+    _fine = 46,
+    _basis = 47,
+    _mean = 48,
+    _shift = 49;
+const _class = 50,
+    _guess = 51,
+    _size = 52,
+    _bytes = 53,
+    _label = 54,
+    _start = 55,
+    _glyph = 56,
+    _gap = 57,
+    _parts = 58,
+    _op = 59,
+    _ref = 60,
+    _rank = 61;
+const _box = 62,
+    _weights = 66,
+    _solo = 71,
+    _mixed = 72,
+    _owner = 73,
+    _radical = 74,
+    _kids = 75,
+    _kid = 76,
+    _kidOp = 77,
+    _named = 78,
+    _contexts = 79;
 
 /// No real character comes near this; it keeps a hostile file from asking for huge lists.
 const _maxStrokes = 255;
-int _limit(int value, int most) => value > most ? throw const FormatException('Corrupt pack: value out of range') : value;
+
+/// No character has more than 8 levels or 26 parts.
+const _maxDepth = 32, _maxParts = 2048;
+
+int _arity(String op) => op == '⿲' || op == '⿳' ? 3 : 2;
+
+/// Exactly one whole layout, and no longer than a real one could be.
+bool _isLayout(String text) {
+  var open = 1;
+  for (var i = 0; i < text.length; i++) {
+    open += text[i] == '.' ? -1 : _arity(text[i]) - 1;
+    if (open == 0) return i == text.length - 1 && i < 64;
+  }
+  return false;
+}
+
+int _limit(int value, int most) => value > most
+    ? throw const FormatException('Corrupt pack: value out of range')
+    : value;
 
 String? _operator(int i) => i == 0 ? null : _operators[i];
 double _length(double x, double y) => math.sqrt(x * x + y * y);
@@ -353,16 +535,25 @@ List<double> _features(Float64List prev, Float64List cur) {
 /// Takes the ripple of rounding out of an edge, only where it runs evenly, so corners and tips stay.
 void _calm(Float64List v) {
   const n = _ring;
-  var x = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i)]], y = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i) + 1]];
+  var x = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i)]],
+      y = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i) + 1]];
   for (var pass = 0; pass < 2; pass++) {
-    final len = [for (var i = 0; i < n; i++) _length(x[(i + 1) % n] - x[i], y[(i + 1) % n] - y[i])];
+    final len = [
+      for (var i = 0; i < n; i++)
+        _length(x[(i + 1) % n] - x[i], y[(i + 1) % n] - y[i])
+    ];
     final gentle = [
       for (var i = 0; i < n; i++)
-        (x[i] - x[(i + n - 1) % n]) * (x[(i + 1) % n] - x[i]) + (y[i] - y[(i + n - 1) % n]) * (y[(i + 1) % n] - y[i]) > 0.9 * len[i] * len[(i + n - 1) % n],
+        (x[i] - x[(i + n - 1) % n]) * (x[(i + 1) % n] - x[i]) +
+                (y[i] - y[(i + n - 1) % n]) * (y[(i + 1) % n] - y[i]) >
+            0.9 * len[i] * len[(i + n - 1) % n],
     ];
     final nx = [...x], ny = [...y];
     for (var i = 0; i < n; i++) {
-      final g = (i + n - 2) % n, h = (i + n - 1) % n, j = (i + 1) % n, k = (i + 2) % n;
+      final g = (i + n - 2) % n,
+          h = (i + n - 1) % n,
+          j = (i + 1) % n,
+          k = (i + 2) % n;
       if (!gentle[h] || !gentle[i] || !gentle[j]) continue;
       final near = [len[g], len[h], len[i], len[j]];
       if (near.reduce(math.max) >= 2 * near.reduce(math.min)) continue;
@@ -383,7 +574,8 @@ void _calm(Float64List v) {
 }
 
 /// Fits a shared part into its box and gives each stroke its weight.
-List<Float64List> _place(List<Float64List> strokes, List<int> box, List<int> weights) {
+List<Float64List> _place(
+    List<Float64List> strokes, List<int> box, List<int> weights) {
   final s = [0.0, 0.0], t = [0.0, 0.0];
   for (var d = 0; d < 2; d++) {
     var a = double.infinity, b = -a;
@@ -410,9 +602,16 @@ List<Float64List> _place(List<Float64List> strokes, List<int> box, List<int> wei
         final px = out[2 * k], py = out[2 * k + 1];
         var best = double.infinity, nx = px, ny = py;
         for (var m = _sides; m < _points - 1; m++) {
-          final ax = out[2 * m], ay = out[2 * m + 1], dx = out[2 * m + 2] - ax, dy = out[2 * m + 3] - ay;
-          final u = (((px - ax) * dx + (py - ay) * dy) / math.max(dx * dx + dy * dy, 1e-6)).clamp(0.0, 1.0);
-          final qx = ax + u * dx, qy = ay + u * dy, e = (qx - px) * (qx - px) + (qy - py) * (qy - py);
+          final ax = out[2 * m],
+              ay = out[2 * m + 1],
+              dx = out[2 * m + 2] - ax,
+              dy = out[2 * m + 3] - ay;
+          final u = (((px - ax) * dx + (py - ay) * dy) /
+                  math.max(dx * dx + dy * dy, 1e-6))
+              .clamp(0.0, 1.0);
+          final qx = ax + u * dx,
+              qy = ay + u * dy,
+              e = (qx - px) * (qx - px) + (qy - py) * (qy - py);
           if (e < best) {
             best = e;
             nx = qx;
@@ -434,21 +633,33 @@ List<Float64List> _place(List<Float64List> strokes, List<int> box, List<int> wei
 /// A smooth outline through the points that keeps corners and leaves out points the curve passes through anyway.
 Float64List _outline(Float64List v) {
   const n = _ring;
-  final x = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i)]], y = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i) + 1]];
-  final len = [for (var i = 0; i < n; i++) _length(x[(i + 1) % n] - x[i], y[(i + 1) % n] - y[i])];
+  final x = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i)]],
+      y = [for (var i = 0; i < n; i++) v[2 * _ringPoint(i) + 1]];
+  final len = [
+    for (var i = 0; i < n; i++)
+      _length(x[(i + 1) % n] - x[i], y[(i + 1) % n] - y[i])
+  ];
   final tx = <double>[], ty = <double>[], sharp = <bool>[];
   for (var i = 0; i < n; i++) {
     final h = (i + n - 1) % n, j = (i + 1) % n;
-    final ax = x[i] - x[h], ay = y[i] - y[h], bx = x[j] - x[i], by = y[j] - y[i];
+    final ax = x[i] - x[h],
+        ay = y[i] - y[h],
+        bx = x[j] - x[i],
+        by = y[j] - y[i];
     sharp.add(ax * bx + ay * by < 0.5 * len[i] * len[h]);
-    final a = len[i] / math.max(len[h], 1e-6), b = len[h] / math.max(len[i], 1e-6);
-    final ux = ax * a + bx * b, uy = ay * a + by * b, l = math.max(_length(ux, uy), 1e-9);
+    final a = len[i] / math.max(len[h], 1e-6),
+        b = len[h] / math.max(len[i], 1e-6);
+    final ux = ax * a + bx * b,
+        uy = ay * a + by * b,
+        l = math.max(_length(ux, uy), 1e-9);
     tx.add(ux / l);
     ty.add(uy / l);
   }
   final c = Float64List(4);
   void hands(int a, int b) {
-    final dx = (x[b] - x[a]) / 3, dy = (y[b] - y[a]) / 3, third = _length(dx, dy);
+    final dx = (x[b] - x[a]) / 3,
+        dy = (y[b] - y[a]) / 3,
+        third = _length(dx, dy);
     c[0] = x[a] + (sharp[a] ? dx : tx[a] * third);
     c[1] = y[a] + (sharp[a] ? dy : ty[a] * third);
     c[2] = x[b] - (sharp[b] ? dx : tx[b] * third);
@@ -465,8 +676,14 @@ Float64List _outline(Float64List v) {
     hands(a, b);
     var at = len[a];
     for (var i = (a + 1) % n; i != b; i = (i + 1) % n) {
-      final u = at / math.max(whole, 1e-9), w = 1 - u, p = w * w * w, q = 3 * w * w * u, r = 3 * w * u * u, s = u * u * u;
-      final ex = p * x[a] + q * c[0] + r * c[2] + s * x[b] - x[i], ey = p * y[a] + q * c[1] + r * c[3] + s * y[b] - y[i];
+      final u = at / math.max(whole, 1e-9),
+          w = 1 - u,
+          p = w * w * w,
+          q = 3 * w * w * u,
+          r = 3 * w * u * u,
+          s = u * u * u;
+      final ex = p * x[a] + q * c[0] + r * c[2] + s * x[b] - x[i],
+          ey = p * y[a] + q * c[1] + r * c[3] + s * y[b] - y[i];
       if (ex * ex + ey * ey > 0.25) return false;
       at += len[i];
     }
@@ -550,7 +767,10 @@ class _Coder {
   }
 
   int symbol(int context) {
-    final t = _tables[context], slot = _x & 4095, s = t.symbol(slot), from = t.start[s];
+    final t = _tables[context],
+        slot = _x & 4095,
+        s = t.symbol(slot),
+        from = t.start[s];
     _x = (t.start[s + 1] - from) * (_x >> 12) + slot - from;
     _fill();
     return s;
@@ -601,7 +821,8 @@ class _Coder {
 
   /// The state must return to where the writer began: catches any misread.
   void finish(int end) {
-    if (_x != _low || _at != end) throw const FormatException('Corrupt pack block');
+    if (_x != _low || _at != end)
+      throw const FormatException('Corrupt pack block');
   }
 }
 

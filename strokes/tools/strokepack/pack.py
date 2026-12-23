@@ -22,6 +22,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coder  # noqa: E402
+import groups  # noqa: E402
 import read  # noqa: E402
 import recipe  # noqa: E402
 import shape  # noqa: E402
@@ -663,7 +664,7 @@ def main():
         if new == sizes:
             break
         sizes = new
-    text = "\n".join(l for l in names if len(l) > 1).encode()
+    text = "\n".join([*(l for l in names if len(l) > 1), *groups.lines(order)]).encode()
     tab = b"".join(uv(len(freq[c])) + b"".join(uv(v) for v in freq[c]) for c in CONTEXTS)
     group = bytes(int(v) for v in grp)
     h = coder.encode(head.items, freq)

@@ -4,6 +4,7 @@ import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -33,6 +34,7 @@ class StrokePackParityTest {
             assertEquals(ints("radical"), got.order.strokes.map { if (it.isRadical) 1 else 0 }, character)
             assertEquals(ints("child"), got.childOfStroke, character)
             assertEquals(want.getValue("children").jsonArray.map { c -> c.jsonArray.map { it.jsonPrimitive.content } }, got.children.map { listOf(it.operator.orEmpty(), it.label) }, character)
+            assertEquals(want.getValue("tree"), row(assertNotNull(pack.parts(character), character)), character)
             val strokes = want.getValue("strokes").jsonArray
             assertEquals(strokes.size, got.order.strokeCount, character)
             strokes.forEachIndexed { i, s ->
@@ -42,6 +44,19 @@ class StrokePackParityTest {
             }
         }
         println("${rows.size} characters, largest difference $worst")
+    }
+
+    private fun row(part: CharacterPart): JsonArray = JsonArray(listOf(
+        JsonPrimitive(part.label), JsonPrimitive(part.operator), JsonArray(part.strokes.map { JsonPrimitive(it) }), JsonArray(part.children.map(::row)),
+    ))
+
+    @Test fun takesEveryCharacterApartAsThePartsTableDoes() {
+        val pack = StrokePack(bytes)
+        val table = File(root, "strokes/tools/partgen/structure.tsv").readLines().drop(1).associate { it.substringBefore('\t') to it.substringAfter('\t') }
+        for (c in pack.characters()) {
+            val part = assertNotNull(pack.parts(c), c)
+            assertEquals(table[c], if (part.children.isEmpty()) "" else part.operator + part.children.joinToString("") { it.label }, c)
+        }
     }
 
     private fun apart(want: JsonArray, got: FloatArray, where: String): Float {
@@ -61,7 +76,7 @@ class StrokePackParityTest {
 
     @Test fun missingCharactersAndDamageAreReported() {
         val pack = StrokePack(bytes)
-        for (c in listOf("", "a", "\u0000", "一二", "\uD800", "\uDBFF\uDFFF")) assertNull(pack.read(c))
+        for (c in listOf("", "a", "\u0000", "一二", "\uD800", "\uDBFF\uDFFF")) { assertNull(pack.read(c)); assertNull(pack.parts(c)) }
         for (at in listOf(0, 10, 5000, bytes.size / 2, bytes.size - 1)) {
             assertFailsWith<IllegalArgumentException> { StrokePack(bytes.copyOf().also { it[at] = (it[at].toInt() xor 1).toByte() }) }
         }
@@ -80,6 +95,7 @@ class StrokePackParityTest {
             for (i in 0..3) bad[bad.size - 4 + i] = (crc shr (24 - 8 * i)).toByte()
             val pack = try { StrokePack(bad) } catch (e: RuntimeException) { refused++; return@repeat }
             for (c in listOf("永", "龘", "的", "我")) try {
+                pack.parts(c)
                 pack.read(c)?.let { assertTrue(it.order.strokeCount <= 255); drawn++ }
             } catch (e: IllegalArgumentException) { refused++ }
         }

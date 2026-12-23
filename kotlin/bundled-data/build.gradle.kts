@@ -37,9 +37,7 @@ tasks.configureEach {
     if (name != checkStrokePacks.name && (name.contains("Resources") || name.contains("Assets"))) dependsOn(checkStrokePacks)
 }
 
-// Raw byte resources are copied with opaque extensions; no generated Compose reader.
-kotlin.sourceSets.named("jsMain") { resources.srcDir("src/webMain/resources") }
-kotlin.sourceSets.named("wasmJsMain") { resources.srcDir("src/webMain/resources") }
+// js and wasmJs both take their files from webMain, which Kotlin sets up by itself.
 // Android libraries publish these native assets directly in the AAR.
 kotlin.android { androidResources { enable = true } }
 
