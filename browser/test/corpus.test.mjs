@@ -15,6 +15,12 @@ function outline(svg) {
 }
 test('JS codec preserves the complete 9,574-character corpus and all component occurrences', async () => {
   const source = JSON.parse(gunzipSync(await readFile(new URL('../../tools/fixtures/source-data.json.gz', import.meta.url))));
+  // Geometry comes from the corpus; component metadata from the committed component layer.
+  const layer = JSON.parse(await readFile(new URL('../../tools/fixtures/component-units.json', import.meta.url), 'utf8')).characters;
+  for (const [character, entry] of Object.entries(source)) {
+    const {components, strokeComponents, radStrokes} = layer[character];
+    Object.assign(entry, {components, strokeComponents, radStrokes});
+  }
   const archives = new Map(); let count = 0;
   for (const [character, expected] of Object.entries(source)) {
     const shard = character.codePointAt(0) % 1024;

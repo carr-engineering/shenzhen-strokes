@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Reproducibly encode the pinned, lossless Hanzi corpus into HZB1 data packs.
 
-The default source is the archived *current* corpus, including occurrence-based
-component metadata. No downloads occur during generation. A custom --source
+The default source is the archived *current* corpus. Its geometry is encoded as is; each
+character's components, stroke memberships and radical strokes come from the committed component
+layer tools/fixtures/component-units.json (tools/build_components.py), which must have been built
+from this corpus. No downloads occur during generation. A custom --source
 must be accompanied by --source-sha256. All profiles are validated and staged
 before replacing their output directories. Requires Node's built-in Brotli.
 """
@@ -27,6 +29,7 @@ import zlib
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "tools/fixtures/source-data.json.gz"
 SOURCE_MANIFEST = ROOT / "tools/fixtures/source-manifest.json"
+COMPONENTS = ROOT / "tools/fixtures/component-units.json"
 OUTPUT = ROOT / "bundled-data/src"
 PINNED_SHA = "68d10a4b21150cae5e1ebbd223eed289cf32d90c"
 DICTIONARY_SHA = "618dbab8a8ddefb958763c8b4afbaa741a4460de"
@@ -306,7 +309,25 @@ def apple_lzma(raw: bytes) -> bytes:
         raise ValueError("Apple LZMA roundtrip failed")
     return compressed
 
-def write_profile(staged: Path, entries: dict, profile: str, shards: int, codec: str, source_hash: str) -> dict:
+def apply_components(data: dict, layer_bytes: bytes, source_hash: str) -> None:
+    """Replace each character's component metadata with the component layer's (in place)."""
+    layer = json.loads(layer_bytes, object_pairs_hook=strict_object)
+    if layer.get("format") != "component-units/1":
+        raise ValueError("unsupported component layer format")
+    if layer.get("corpusSha256") != source_hash:
+        raise ValueError("component layer was built from a different corpus: run tools/build_components.py")
+    characters = layer["characters"]
+    if set(characters) != set(data):
+        raise ValueError("component layer and corpus cover different characters")
+    for char, entry in data.items():
+        record = characters[char]
+        entry["components"] = record["components"]
+        entry["strokeComponents"] = record["strokeComponents"]
+        entry["radStrokes"] = record["radStrokes"]
+
+
+def write_profile(staged: Path, entries: dict, profile: str, shards: int, codec: str, source_hash: str,
+                  components_hash: str | None = None) -> dict:
     directory = staged / profile / "resources/strokes"
     directory.mkdir(parents=True)
     buckets = [{} for _ in range(shards)]
@@ -338,6 +359,7 @@ def write_profile(staged: Path, entries: dict, profile: str, shards: int, codec:
                 item["gzipBytes"] = len(zipped)
     (directory / "index.txt").write_text("".join(sorted(entries, key=ord)), encoding="utf-8")
     manifest = {"format": "HZB1", "characterCount": len(entries), "sourceSha256": source_hash,
+                "componentsSha256": components_hash,
                 "shardCount": shards, "codec": codec, "resources": resources,
                 "generator": {"python": sys.version.split()[0], "zlib": zlib.ZLIB_VERSION,
                               "node": subprocess.check_output(["node", "--version"], text=True).strip()}}
@@ -371,6 +393,8 @@ def main() -> None:
     parser.add_argument("--ios-codec", default="brotli", choices=("brotli", "apple-lzma"), help="Apple LZMA encoding requires macOS; supply matching iOS source codec.")
     parser.add_argument("--native-shards", type=int, default=1, choices=(1, 16))
     parser.add_argument("--characters", help="Only include these Unicode characters; preserves lossless records.")
+    parser.add_argument("--components", default=str(COMPONENTS),
+                        help="component layer JSON, or 'none' to keep the source's own component metadata")
     args = parser.parse_args()
     if not 1 <= args.web_shards <= 4096:
         parser.error("--web-shards must be in 1..4096")
@@ -383,6 +407,12 @@ def main() -> None:
         raise ValueError("source checksum mismatch")
     data = json.loads(source, object_pairs_hook=strict_object)
     validate(data)
+    components_hash = None
+    if args.components != "none":
+        layer_bytes = Path(args.components).read_bytes()
+        apply_components(data, layer_bytes, expected_hash)
+        validate(data)
+        components_hash = hashlib.sha256(layer_bytes).hexdigest()
     if args.characters is not None:
         requested = set(args.characters)
         missing = requested - set(data)
@@ -394,7 +424,7 @@ def main() -> None:
         manifests = {}
         for profile, shards, codec in (("jvmMain", args.native_shards, "gzip"), ("androidMain", args.native_shards, "gzip"),
                                        ("iosMain", args.native_shards, args.ios_codec), ("webMain", args.web_shards, "http")):
-            manifests[profile] = write_profile(staged, data, profile, shards, codec, expected_hash)
+            manifests[profile] = write_profile(staged, data, profile, shards, codec, expected_hash, components_hash)
         # No committed data is touched until all profiles and numeric roundtrips pass.
         for profile in manifests:
             replace_directory(staged / profile / "resources/strokes", args.output / profile / "resources/strokes")

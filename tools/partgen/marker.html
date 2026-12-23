@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review characters</title>
+<style>
+@font-face{font-family:UKai;src:url(/ukai.ttf)}
+@font-face{font-family:Song;src:url(/song.ttf)}
+@font-face{font-family:TW;src:url(/tw.ttf)}
+@font-face{font-family:TWB;src:url(/twb.ttf)}
+@font-face{font-family:TWG;src:url(/twg.ttf)}
+:root{color-scheme:light;--bg:#ECEAE5;--tile:#fff;--ink:#1D1B18;--muted:#68635A;--line:#D3CEC4;--mark:#B4321F;--mark-bg:#FCE9E4;--ok:#2F7048}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 12px;background:#F8F7F4;border-bottom:1px solid var(--line)}
+label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+input,select,button{font:inherit;color:var(--ink)}
+header input[type=search],select,#panel input,#panel button,header button{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 10px}
+header input[type=search]{width:190px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2C6BC9;outline-offset:1px}
+#status{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#status b{color:var(--ink)}
+#status.bad{color:var(--mark);font-weight:600}
+#grid{display:grid;gap:8px;margin:8px}
+.t{position:relative;display:flex;padding:0;border:0;border-radius:6px;background:var(--tile);overflow:hidden}
+.t svg{flex:1 1 50%;width:50%;height:100%;display:block;pointer-events:none}
+.t svg+svg{border-left:1px solid #E6E2DA}
+.f{fill:#5B574F}
+.t:hover{box-shadow:0 0 0 2px #BDB6A8}
+.t[aria-pressed=true]{background:var(--mark-bg);box-shadow:0 0 0 3px var(--mark)}
+.t.cur{outline:3px solid #2C6BC9;outline-offset:3px}
+.tag{position:absolute;right:4px;bottom:2px;font-size:11px;color:var(--muted);pointer-events:none}
+.tag.st{right:auto;left:4px;max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.tag.st.ok{color:var(--ok)}
+.tag.st.new{color:var(--mark)}
+.pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pages input{width:64px;height:34px;border:1px solid var(--line);border-radius:7px;text-align:center;background:#fff}
+.go{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important;font-weight:600}
+.go:disabled{opacity:.5;cursor:default}
+#foot{display:flex;justify-content:center;padding:16px 8px 40px}
+#foot button{height:44px;padding:0 24px;border:1px solid;border-radius:9px}
+#empty{padding:48px 16px;text-align:center;color:var(--muted)}
+#panel{position:fixed;inset:auto 0 0;z-index:3;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:10px 16px;background:#F8F7F4;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(40,34,24,.12)}
+[hidden]{display:none!important}
+#panel figure{margin:0;color:var(--muted);font-size:13px;text-align:center}
+#panel svg{width:190px;height:190px;display:block;background:#fff;border-radius:6px;margin-bottom:2px}
+#side{flex:1 1 280px;display:grid;gap:10px;max-width:620px}
+#side h2{margin:0;font-size:20px;font-weight:600}
+#side h2 span{font-size:14px;font-weight:400;color:var(--muted);margin-left:8px}
+#panel input{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#toggle[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:#fff}
+#before{margin:0;color:var(--mark)}
+</style>
+</head>
+<body>
+<header>
+  <input type="search" id="q" placeholder="Find characters" aria-label="Find characters">
+  <label>Show <select id="set"></select></label>
+  <label>Font <select id="font"><option value="kai">Kaiti (Apple)</option><option value="open">Open Kai (UKai, TW-Kai)</option><option value="sys">System</option></select></label>
+  <label>Size <input type="range" id="size" min="64" max="220" step="4"></label>
+  <span id="status" role="status"></span>
+  <div class="pages">
+    <button id="prev" aria-label="Previous page">‹</button>
+    <label>Page <input id="page" inputmode="numeric" autocomplete="off"> <span id="of"></span></label>
+    <button id="next" aria-label="Next page without approving">›</button>
+    <button id="go" class="go"></button>
+    <button id="undo" hidden>Undo approval</button>
+  </div>
+</header>
+<main id="grid"></main>
+<p id="empty" hidden></p>
+<div id="foot"><button id="go2" class="go"></button></div>
+<section id="panel" aria-label="Selected character" hidden>
+  <figure><svg id="bigD" viewBox="0 0 1024 1024"></svg>Drawn</figure>
+  <figure><svg id="bigF" viewBox="0 0 1024 1024"></svg><span id="fname"></span></figure>
+  <div id="side">
+    <h2 id="name"></h2>
+    <p id="before" hidden></p>
+    <input id="note" placeholder="What looks wrong? (optional, Enter when done)" aria-label="Note" autocomplete="off">
+    <div class="row"><button id="toggle"></button><button id="close">Close</button></div>
+  </div>
+</section>
+<script>
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const FONTS = {kaiti: ['"Kaiti SC","STKaiti",KaiTi', 'Kaiti (Apple)'], ukai: ['UKai', 'UKai'], song: ['Song', 'Printed style: Kaiti does not have it'], '': ['system-ui', 'No font has it']};
+const SETS = [['old', 'Redrawn since you marked them'], ['bad', 'Marked'], ['n', 'New drawings'], ['p', 'Rebuilt from printed traces'], ['r', 'Other rare characters'], ['b', 'Common characters'], ['hsk', 'HSK characters'], ['all', 'All characters']];
+const PAGE = 50, state = {set: 'r', size: 112, font: 'kai', q: '', cur: null, page: 0};
+let all = [], fonts = {}, marks = {}, approved = {}, list = [], file = '', failed = false, last = null;
+const drawn = new Map(), asked = new Set(), nodes = new Map();
+let pending = JSON.parse(localStorage.getItem('pendingReview') || '{}');  // what the server has not confirmed
+
+const post = async (url, body) => {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return r.json();
+};
+const A = Object.fromEntries([...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'].map((c, i) => [c, i]));
+function unpack(t) {                                        // the generator's packed relative outlines
+  const [ops, nums] = t.split(' '), v = []; let z = 0, sh = 0;
+  for (const ch of nums) { const d = A[ch]; z |= (d & 31) << sh; if (d < 32) { v.push((z >> 1) ^ -(z & 1)); z = sh = 0; } else sh += 5; }
+  let i = 0, out = ''; const p = [0, 0];
+  for (const c of ops) { out += c; const k = {M: 2, L: 2, Q: 4, C: 6, Z: 0}[c]; for (let j = 0; j < k; j++) { p[j % 2] += v[i++]; out += p[j % 2] + ' '; } }
+  return out;
+}
+const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+function draw(svg, ch) {
+  const d = drawn.get(ch); if (!d) return;
+  const g = el('g', {transform: 'translate(0 900) scale(1 -1)'});
+  for (const p of d.p) g.append(el('path', {d: p}));
+  svg.replaceChildren(g);
+}
+const fontOf = ch => state.font === 'sys' ? ['"PingFang SC",system-ui', 'System font'] : state.font === 'open' ? ['UKai,TW,TWB,TWG,Song', 'UKai or TW-Kai'] : FONTS[fonts[ch] ?? 'kaiti'];
+function letter(svg, ch) {
+  const t = el('text', {x: 0, y: 835, 'font-size': 1024, class: 'f'}); t.style.fontFamily = fontOf(ch)[0]; t.textContent = ch;
+  svg.replaceChildren(t);
+}
+// one of: bad (marked), ok (approved), old (marked, then redrawn), new (approved, then redrawn), '' (not looked at)
+function verdict(ch) {
+  if (ch in pending) return pending[ch].state;
+  if (ch in marks) return marks[ch].old ? 'old' : 'bad';
+  return ch in approved ? (approved[ch] ? 'new' : 'ok') : '';
+}
+const done = ch => ['bad', 'ok'].includes(verdict(ch));
+const noteOf = ch => (ch in pending ? pending[ch].note : marks[ch]?.note) || '';
+const pageOf = p => list.slice(p * PAGE, (p + 1) * PAGE);
+const pages = () => Math.max(1, Math.ceil(list.length / PAGE));
+
+function filter() {
+  const q = new Set([...state.q.trim()].filter(c => c.trim())), k = state.set;
+  list = all.filter(r => q.size ? q.has(r[0]) : k === 'all' || (k === 'bad' || k === 'old' ? verdict(r[0]) === k : k === 'hsk' ? r[2] > 0 : r[1] === k)).map(r => r[0]);
+  if (!q.size && (k === 'bad' || k === 'old')) list.sort((a, b) => (marks[a]?.at || '~').localeCompare(marks[b]?.at || '~'));
+  $('empty').hidden = list.length > 0; $('foot').hidden = !list.length;
+  $('empty').textContent = q.size ? 'None of these characters has a drawing.' : k === 'old' ? 'Nothing waiting: every character you marked is still as you saw it, or already checked again.' : 'Nothing marked.';
+}
+const firstOpen = () => { const i = list.findIndex(ch => !done(ch)); return i < 0 ? 0 : Math.floor(i / PAGE); };
+function tile(ch) {
+  const b = document.createElement('button'); b.className = 't'; b.dataset.c = ch;
+  const a = el('svg', {viewBox: '0 0 1024 1024'}), f = el('svg', {viewBox: '0 0 1024 1024'});
+  b.append(a, f); draw(a, ch); letter(f, ch);
+  if (state.font === 'kai' && fonts[ch] === 'song') b.insertAdjacentHTML('beforeend', '<span class="tag">print</span>');
+  const t = document.createElement('span'); t.className = 'tag st'; b.append(t);
+  return b;
+}
+function look(b, ch) {
+  const v = verdict(ch), t = b.querySelector('.st');
+  b.setAttribute('aria-pressed', v === 'bad'); b.classList.toggle('cur', state.cur === ch);
+  t.className = 'tag st ' + ({ok: 'ok', old: 'new', new: 'new', bad: 'new'}[v] || '');
+  t.textContent = {ok: '✓', old: 'redrawn' + (noteOf(ch) ? ', was: ' + noteOf(ch) : ''), new: 'changed since approved', bad: noteOf(ch)}[v] || '';
+  b.setAttribute('aria-label', ch + ({ok: ', approved', bad: ', marked', old: ', redrawn', new: ', changed'}[v] || ''));
+}
+function layout() {                                         // fill the width exactly
+  const W = $('grid').clientWidth, cols = Math.max(1, Math.floor((W + 8) / (2 * state.size + 8)));
+  $('grid').style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  $('grid').style.gridAutoRows = (W - 8 * (cols - 1)) / cols / 2 + 'px'; layout.cols = cols;
+}
+function show(p, keepScroll) {
+  state.page = Math.max(0, Math.min(pages() - 1, p)); choose(null); nodes.clear(); $('grid').replaceChildren();
+  for (const ch of pageOf(state.page)) { const b = tile(ch); nodes.set(ch, b); look(b, ch); $('grid').append(b); }
+  layout(); if (!keepScroll) scrollTo(0, 0); status(); remember();
+  load(pageOf(state.page)).then(() => load(pageOf(state.page + 1)));                    // have the next page ready
+}
+async function load(chars) {
+  const need = chars.filter(c => !drawn.has(c) && !asked.has(c)); if (!need.length) return;
+  need.forEach(c => asked.add(c));
+  try {
+    const got = await post('/strokes', need); failed = false;
+    for (const ch in got) { drawn.set(ch, {p: got[ch].g.map(unpack), h: got[ch].h}); const b = nodes.get(ch); if (b) draw(b.firstChild, ch); }
+    if (state.cur in got) panel();
+  } catch { failed = true; setTimeout(() => { need.forEach(c => asked.delete(c)); load(chars); }, 3000); }
+  status();
+}
+function status() {
+  const wait = Object.keys(pending).length, s = $('status'), now = pageOf(state.page), n = f => list.filter(ch => verdict(ch) === f).length;
+  const bad = now.filter(ch => verdict(ch) === 'bad').length, open = now.filter(ch => !done(ch)).length, ready = now.every(ch => drawn.has(ch));
+  s.className = failed ? 'bad' : ''; s.title = file;
+  if (failed) s.textContent = wait ? `${wait} not in the file yet. Is the server running? Kept here and retried.` : 'The server does not answer. Is it running?';
+  else s.innerHTML = `<b>${n('ok').toLocaleString()}</b> approved · <b>${n('bad').toLocaleString()}</b> marked · ${list.filter(ch => !done(ch)).length.toLocaleString()} left${wait ? ' · saving' : ' · saved'}`;
+  if (document.activeElement !== $('page')) $('page').value = state.page + 1;
+  $('of').textContent = `of ${pages().toLocaleString()}`; $('prev').disabled = !state.page; $('next').disabled = state.page >= pages() - 1;
+  const end = state.page >= pages() - 1;
+  for (const b of [$('go'), $('go2')]) {
+    b.textContent = open ? `Approve ${bad ? 'the other ' : ''}${open}${end ? '' : ' and continue'}` : end ? 'All pages done' : 'Next page';
+    b.disabled = !list.length || (open ? !ready : end);
+  }
+  $('undo').hidden = !(last && last.list === list);
+  for (const o of $('set').options) if (o.value === 'old' || o.value === 'bad') o.textContent = `${SETS.find(x => x[0] === o.value)[1]} (${all.filter(r => verdict(r[0]) === o.value).length})`;
+}
+let saving = false;
+async function save() {
+  if (saving || !Object.keys(pending).length) return;
+  saving = true; const sent = {...pending};
+  try {
+    await post('/save', Object.entries(sent).map(([char, v]) => ({char, ...v}))); failed = false;
+    for (const ch in sent) {
+      const v = sent[ch], at = marks[ch]?.at; delete marks[ch]; delete approved[ch];
+      if (v.state === 'bad') marks[ch] = {note: v.note, at: at || new Date().toISOString(), drawing: v.drawing, old: v.drawing !== drawn.get(ch)?.h}; else if (v.state === 'ok') approved[ch] = false;
+      if (pending[ch] === v) delete pending[ch];
+    }
+    keep();
+  } catch { failed = true; }
+  saving = false; status();
+  if (Object.keys(pending).length) setTimeout(save, failed ? 3000 : 0);
+}
+const keep = () => localStorage.setItem('pendingReview', JSON.stringify(pending));
+function set(chars, value, note = '') {
+  for (const ch of chars) { if (!drawn.has(ch)) continue; pending[ch] = {state: value, note, drawing: drawn.get(ch).h}; const b = nodes.get(ch); if (b) look(b, ch); }
+  keep(); if (chars.includes(state.cur)) panel(); status(); save();
+}
+function panel() {
+  const ch = state.cur, m = verdict(ch) === 'bad', v = marks[ch]; $('panel').hidden = !ch; document.body.style.paddingBottom = ch ? $('panel').offsetHeight + 16 + 'px' : '';
+  if (!ch) return;
+  $('bigD').replaceChildren(); draw($('bigD'), ch); letter($('bigF'), ch); $('fname').textContent = fontOf(ch)[1];
+  $('name').innerHTML = `${ch}<span>U+${ch.codePointAt(0).toString(16).toUpperCase()}</span>`;
+  $('before').hidden = !v?.old; $('before').textContent = v?.old ? 'Redrawn since you marked it' + (v.note ? `. You wrote: ${v.note}` : '.') : '';
+  if (document.activeElement !== $('note') || panel.ch !== ch) $('note').value = m ? noteOf(ch) : '';
+  panel.ch = ch;
+  $('toggle').textContent = m ? 'Marked: click to clear' : 'Mark as wrong'; $('toggle').setAttribute('aria-pressed', m);
+}
+function choose(ch) {
+  flush(); const old = state.cur; state.cur = ch;
+  for (const c of [old, ch]) { const b = nodes.get(c); if (b) look(b, c); }
+  panel();
+}
+function seen(ch) {                                         // keep the tile clear of the header and the panel
+  const r = nodes.get(ch)?.getBoundingClientRect(); if (!r) return;
+  const top = document.querySelector('header').offsetHeight + 8, end = innerHeight - $('panel').offsetHeight - 8;
+  if (r.top < top) scrollBy(0, r.top - top); else if (r.bottom > end) scrollBy(0, r.bottom - end);
+}
+const write = () => $('note').focus({preventScroll: true});
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.t'); if (!b || e.detail > 1) return; const ch = b.dataset.c, again = state.cur === ch;
+  if (verdict(ch) === 'bad' && again) { clearTimeout(typing); typing = 0; set([ch], ''); b.focus({preventScroll: true}); return; }
+  choose(ch); if (verdict(ch) !== 'bad') set([ch], 'bad'); seen(ch); write();
+});
+$('toggle').onclick = () => { const ch = state.cur, m = verdict(ch) === 'bad'; clearTimeout(typing); typing = 0; set([ch], m ? '' : 'bad', m ? '' : $('note').value.trim()); if (!m) write(); };
+$('close').onclick = () => { const b = nodes.get(state.cur); choose(null); b?.focus({preventScroll: true}); };
+let typing = 0;
+function flush() {                                          // a note still being typed is saved before moving on
+  if (!typing) return; clearTimeout(typing); typing = 0; if (state.cur) set([state.cur], 'bad', $('note').value.trim());
+}
+$('note').oninput = () => { clearTimeout(typing); typing = setTimeout(flush, 400); };
+$('note').onblur = flush;
+$('note').onkeydown = e => { if (e.isComposing) return; if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('close').click(); } };
+function approve() {
+  flush(); const open = pageOf(state.page).filter(ch => !done(ch)), moving = state.set === 'old' && !state.q;
+  if (open.length) { last = {list, page: state.page, chars: open.map(ch => [ch, marks[ch]])}; set(open, 'ok'); }
+  if (moving) { filter(); show(Math.min(state.page, pages() - 1)); } else if (state.page < pages() - 1) show(state.page + 1); else { choose(null); status(); }
+}
+$('go').onclick = $('go2').onclick = approve;
+$('undo').onclick = () => { const l = last; last = null; show(l.page); set(l.chars.map(x => x[0]), '');
+  for (const [ch, m] of l.chars) if (m?.old) pending[ch] = {state: 'bad', note: m.note, drawing: m.drawing};   // its mark comes back, still out of date
+  keep(); save(); };
+$('prev').onclick = () => show(state.page - 1);
+$('next').onclick = () => show(state.page + 1);
+$('page').onchange = () => { const n = parseInt($('page').value); $('page').blur(); if (n) show(n - 1); else status(); };
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape' && state.cur) return $('close').click();
+  const now = pageOf(state.page), step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -layout.cols, ArrowDown: layout.cols}[e.key]; if (!step || !now.length) return;
+  e.preventDefault();
+  const from = now.indexOf(state.cur || document.activeElement?.dataset?.c), i = from < 0 ? 0 : from + step; if (i < 0 || i >= now.length) return;
+  choose(now[i]); seen(now[i]); nodes.get(now[i]).focus({preventScroll: true});
+});
+const remember = () => { if (!state.q) post('/progress', {set: state.set, size: state.size, font: state.font, page: state.page}).catch(() => {}); };
+addEventListener('resize', layout);
+$('size').oninput = () => { state.size = +$('size').value; layout(); };
+$('size').onchange = remember;
+$('font').onchange = () => { state.font = $('font').value; show(state.page, true); };
+$('set').onchange = () => { flush(); state.set = $('set').value; state.q = $('q').value = ''; filter(); show(firstOpen()); };
+$('q').oninput = () => { flush(); state.q = $('q').value; filter(); show(state.q.trim() ? 0 : firstOpen()); };
+addEventListener('focus', async () => { try { const d = await (await fetch('/state')).json(); if (d.error) return; ({marks, approved} = d); nodes.forEach((b, ch) => look(b, ch)); status(); } catch {} });
+(async () => {
+  const d = await (await fetch('/chars')).json();
+  if (d.error) { $('empty').hidden = false; $('empty').textContent = 'Could not read the files: ' + d.error; return; }
+  all = d.chars.map(r => [r[0], r[1] === 'a' ? 'r' : r[1], r[2]]);
+  ({fonts, marks, approved, file} = d);
+  const count = k => k === 'all' ? all.length : k === 'hsk' ? all.filter(r => r[2] > 0).length : all.filter(r => r[1] === k).length;
+  $('set').innerHTML = SETS.map(([k, t]) => `<option value="${k}">${t} (${count(k).toLocaleString()})</option>`).join('');
+  const p = d.progress; if (SETS.some(s => s[0] === p.set)) state.set = p.set; state.size = p.size || state.size; state.font = p.font || state.font;
+  $('set').value = state.set; $('size').value = state.size; $('font').value = state.font;
+  history.scrollRestoration = 'manual'; filter(); show(Number.isInteger(p.page) ? p.page : firstOpen()); save();
+})();
+</script>
+</body>
+</html>

@@ -32,6 +32,19 @@ class BinaryGenerationTest(unittest.TestCase):
         self.assertEqual(["木", "木", "木"], data["森"]["components"])
         self.assertTrue(any(n is None for n in data["赢"]["strokeComponents"]))
 
+    def test_component_layer_replaces_metadata_and_must_match_the_corpus(self):
+        source = gzip.decompress(codec.SOURCE.read_bytes())
+        data = json.loads(source)
+        layer = codec.COMPONENTS.read_bytes()
+        expected_hash = json.loads(codec.SOURCE_MANIFEST.read_text())["sha256"]
+        codec.apply_components(data, layer, expected_hash)
+        codec.validate(data)
+        self.assertEqual(["干"], data["干"]["components"])
+        self.assertEqual([0, 0, 0], data["干"]["strokeComponents"])
+        self.assertTrue(all(None not in entry["strokeComponents"] for entry in data.values()))
+        with self.assertRaises(ValueError):
+            codec.apply_components(json.loads(source), layer, "0" * 64)
+
     def test_truncated_corrupt_and_trailing_archive_data_are_rejected(self):
         raw = codec.archive(self.fixture())
         for invalid in (raw[:-1], raw + b"garbage", raw[:-1] + bytes([raw[-1] ^ 1])):

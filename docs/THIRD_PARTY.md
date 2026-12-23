@@ -7,7 +7,8 @@ by this repository, rather than a generic third-party license list.
 | Material | Pinned source | License and packaged notice |
 | --- | --- | --- |
 | Glyph outlines, medians and stroke order | `chanind/hanzi-writer-data`, `68d10a4b21150cae5e1ebbd223eed289cf32d90c`, `data/all.json` | Arphic Public License; `Arphic-Public-License.txt` |
-| Component occurrence/decomposition metadata | `skishore/makemeahanzi`, `618dbab8a8ddefb958763c8b4afbaa741a4460de`, `dictionary.txt` decomposition/matches | LGPL-3.0-or-later; upstream COPYING, LGPL and GPL, including Unicode/Unihan notice |
+| Component pieces and stroke membership (primary) | `parsimonhi/animCJK`, `5bcfadee2ecdea8f87bea22fef6985017b116191`, `dictionaryZhHans.txt`/`dictionaryZhHant.txt` "acjk" field | GNU LGPL (AnimCJK README "Licenses": all files other than graphics and SVGs) |
+| Component occurrence/decomposition metadata (fallback) | `skishore/makemeahanzi`, `618dbab8a8ddefb958763c8b4afbaa741a4460de`, `dictionary.txt` decomposition/matches | LGPL-3.0-or-later; upstream COPYING, LGPL and GPL, including Unicode/Unihan notice |
 | Sample-only Noto Sans SC | `google/fonts`, `2894aab31764f10f29c421bdfd2340d3b382d384`, `ofl/notosanssc/NotoSansSC[wght].ttf` | SIL OFL 1.1; sample font directory `OFL.txt` |
 
 The glyph dataset's Arphic license applies even though Hanzi Writer's JavaScript

@@ -85,9 +85,10 @@ characters are distinct states; error slots receive a retry callback.
 
 `StrokeOrderDefaults.style()` is Material independent. The optional
 `MaterialStrokeOrderDefaults.style()` derives colors from `MaterialTheme`.
-Component colors identify occurrences in decomposition-tree order, including
-repeated labels. Unmapped strokes stay neutral; an empty palette restores radical
-coloring. Six distinct colors cover the bundled component metadata. Feedback
+Component colors identify a character's pieces in first-stroke order, including
+repeated labels: the radical is one piece and is never split, other components stay
+whole (tools/build_components.py). Unmapped strokes stay neutral; an empty palette
+restores radical coloring. Six distinct colors cover the bundled component metadata. Feedback
 messages and accessibility labels can be localized by the host.
 
 ## Headless and custom data
@@ -157,7 +158,7 @@ these module documents describe the refactor.
 The Kotlin/TypeScript code is [MIT licensed](LICENSE). **The bundled glyph data
 is Arphic Public License data**, including the pinned hanzi-writer-data corpus;
 the Hanzi Writer application being MIT does not relicense those glyphs. Component
-metadata derives from Make Me a Hanzi under LGPL-3.0-or-later. Complete Arphic,
+metadata derives from AnimCJK (LGPL) and Make Me a Hanzi (LGPL-3.0-or-later). Complete Arphic,
 LGPL, GPL and upstream COPYING notices accompany the data and are available in
 [docs/licenses](docs/licenses). The enriched source corpus, pinned revisions,
 hashes and regeneration tools are retained in `tools/`.

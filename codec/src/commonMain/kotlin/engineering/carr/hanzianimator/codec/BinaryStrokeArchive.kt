@@ -151,11 +151,11 @@ private class Reader(private val bytes: ByteArray, private var position: Int, pr
 }
 private fun Long.bounded(max: Int, label: String): Int { require(this in 0..max.toLong()) { "$label exceeds limit" }; return toInt() }
 private fun zigzag(value: Long): Long = (value ushr 1) xor -(value and 1)
-private fun scalarString(cp: Int): String = if (cp < 0x10000) cp.toChar().toString() else {
+internal fun scalarString(cp: Int): String = if (cp < 0x10000) cp.toChar().toString() else {
     val scalar = cp - 0x10000
     charArrayOf((0xd800 + (scalar ushr 10)).toChar(), (0xdc00 + (scalar and 1023)).toChar()).concatToString()
 }
-private fun scalarCodePoint(character: String): Int? = when {
+internal fun scalarCodePoint(character: String): Int? = when {
     character.length == 1 && character[0].code !in 0xd800..0xdfff -> character[0].code
     character.length == 2 && character[0].code in 0xd800..0xdbff && character[1].code in 0xdc00..0xdfff -> 0x10000 + ((character[0].code - 0xd800) shl 10) + character[1].code - 0xdc00
     else -> null
@@ -165,7 +165,7 @@ private val crcTable: IntArray = IntArray(256) { value ->
     repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0xedb88320.toInt() else crc ushr 1 }
     crc
 }
-private fun crc32(bytes: ByteArray, start: Int, length: Int): Long {
+internal fun crc32(bytes: ByteArray, start: Int, length: Int): Long {
     var crc = -1
     for (position in start until start + length) crc = (crc ushr 8) xor crcTable[(crc xor bytes[position].toInt()) and 255]
     return (crc.inv().toLong() and 0xffffffffL)

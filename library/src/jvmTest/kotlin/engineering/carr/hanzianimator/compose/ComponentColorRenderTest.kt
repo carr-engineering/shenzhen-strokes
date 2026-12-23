@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import engineering.carr.hanzianimator.core.Stroke
 import engineering.carr.hanzianimator.core.StrokeOrder
 import engineering.carr.hanzianimator.data.BundledStrokeOrderProvider
 import kotlinx.coroutines.runBlocking
@@ -27,9 +28,24 @@ class ComponentColorRenderTest {
         requireNotNull(BundledStrokeOrderProvider(this).strokeOrder(character))
     }
 
+    /**
+     * A bundled glyph with a test-chosen split, so renderer checks do not depend on how the bundled
+     * component layer happens to split characters (no bundled character has six pieces).
+     */
+    private fun split(character: String, memberships: List<Int?>): StrokeOrder {
+        val base = order(character)
+        require(memberships.size == base.strokeCount)
+        val pieces = memberships.filterNotNull().max() + 1
+        val strokes = base.strokes.mapIndexed { i, s -> Stroke(s.index, s.outline, s.median, s.isRadical, memberships[i]) }
+        return StrokeOrder(character, strokes, List(pieces) { "part${it + 1}" })
+    }
+
+    /** 聽 in six pieces: 耳 王 十 罒 一 心. */
+    private fun listenInSixPieces() = split("聽", List(6) { 0 } + List(4) { 1 } + List(2) { 2 } + List(5) { 3 } + List(1) { 4 } + List(4) { 5 })
+
     @Test
     fun rendersAllSixColorsOnLightAndDarkSurfaces() {
-        val order = order("聽")
+        val order = listenInSixPieces()
         for (dark in listOf(false, true)) {
             val palette = if (dark) StrokeOrderDefaults.DarkComponentColors else StrokeOrderDefaults.LightComponentColors
             val counts = render(dark, "listen-${if (dark) "dark" else "light"}") {
@@ -74,8 +90,8 @@ class ComponentColorRenderTest {
     }
 
     @Test
-    fun largestPartiallyMappedCharacterShowsSixColorsPlusNeutralInk() {
-        val order = order("斷")
+    fun sixPiecesAndAnUnmappedStrokeShowSixColorsPlusNeutralInk() {
+        val order = split("斷", listOf<Int?>(null) + List(17) { minOf(it / 3, 5) })
         assertEquals(6, order.componentCount)
         assertEquals(1, order.strokes.count { it.componentIndex == null })
         for (dark in listOf(false, true)) {
@@ -93,17 +109,18 @@ class ComponentColorRenderTest {
     }
 
     @Test
-    fun repeatedPartsHaveThreeVisibleColorsAndUnmappedStrokesKeepInk() {
+    fun repeatedPartsHaveTheirOwnColorsAndUnmappedStrokesKeepInk() {
+        // 林 is 木 + 木: two occurrences of one label, two colours.
         val forest = render(false, "forest-light") {
-            HanziGlyph(order("森"), Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(showGrid = false))
+            HanziGlyph(order("林"), Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(dark = false, showGrid = false))
         }
-        StrokeOrderDefaults.LightComponentColors.take(3).forEach {
+        StrokeOrderDefaults.LightComponentColors.take(2).forEach {
             assertTrue((forest[it.toArgb()] ?: 0) > 100)
         }
         val ink = Color(0xFF221F1A)
         val win = render(false, "win-light") {
-            HanziGlyph(order("赢"), Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(
-                showGrid = false, completedStrokeColor = ink
+            HanziGlyph(split("赢", List(14) { it / 5 } + List(3) { null }), Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(
+                dark = false, showGrid = false, completedStrokeColor = ink
             ))
         }
         (StrokeOrderDefaults.LightComponentColors.take(3) + ink).forEach {
@@ -122,9 +139,9 @@ class ComponentColorRenderTest {
         }
         for (controller in listOf(animation, practice)) {
             val counts = render(false) {
-                StrokeOrderCanvas(controller, Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(showGrid = false))
+                StrokeOrderCanvas(controller, Modifier.fillMaxSize(), style = StrokeOrderDefaults.style(dark = false, showGrid = false))
             }
-            StrokeOrderDefaults.LightComponentColors.forEach {
+            StrokeOrderDefaults.LightComponentColors.take(order.componentCount).forEach {
                 assertTrue((counts[it.toArgb()] ?: 0) > 100, "canvas missing component color $it")
             }
         }

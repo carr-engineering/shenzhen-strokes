@@ -27,3 +27,4 @@ bundled-data/src/iosMain/resources/strokes/
 bundled-data/src/webMain/resources/strokes/
 bundled-data/src/generation-summary.json
 tools/fixtures/source-data.json.gz
+tools/fixtures/animcjk/

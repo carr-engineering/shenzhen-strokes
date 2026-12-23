@@ -14,19 +14,39 @@ of the separate Hanzi Writer application. It derives from Make Me a Hanzi and
 Arphic PL fonts, Copyright (C) 1999 Arphic Technology Co., Ltd.
 https://github.com/skishore/makemeahanzi
 
+STROKE PACK — ARPHIC PUBLIC LICENSE
+
+tools/fixtures/strokes.hzp holds modified versions of these glyphs, made in 2026.
+Every character was regenerated from a shared library of part drawings taken from
+them, with stroke weights evened. The positions and sizes of the parts of rarer
+characters were measured on AR PL UKai (Arphic Public License) and TW-Kai (CNS 11643
+Master Ideographs Seeker, SIL Open Font License); no contours of these fonts are
+included. The parts of each character (tools/partgen/structure.tsv) follow BabelStone
+IDS (Andrew West), AnimCJK, Make Me a Hanzi and this project's decisions.
+See tools/DATA_PROVENANCE.md, tools/partgen/ and tools/strokepack/FORMAT.md.
+
 COMPONENT METADATA — LGPL-3.0-OR-LATER
 
-Occurrence labels and stroke membership come from Make Me a Hanzi dictionary.txt,
-decomposition and matches fields, commit 618dbab8a8ddefb958763c8b4afbaa741a4460de.
-The dictionary derives from Unihan and CJKlib. The upstream COPYING and complete
-LGPL/GPL texts, including the upstream Unicode notice, are preserved.
+Component pieces, stroke membership and radical strokes are the component layer
+tools/fixtures/component-units.json, built by tools/build_components.py from:
+  - AnimCJK (Copyright parsimonhi), dictionaryZhHans.txt and dictionaryZhHant.txt,
+    "acjk" field, commit 5bcfadee2ecdea8f87bea22fef6985017b116191, under the GNU
+    Lesser General Public License. https://github.com/parsimonhi/animCJK
+  - Make Me a Hanzi dictionary.txt, decomposition and matches fields, commit
+    618dbab8a8ddefb958763c8b4afbaa741a4460de, as carried in the source corpus, for
+    characters AnimCJK does not cover. It derives from Unihan and CJKlib.
+  - tools/component-overrides.tsv, this project's corrections.
+The upstream Make Me a Hanzi COPYING and complete LGPL/GPL texts, including the
+upstream Unicode notice, are preserved; the LGPL text also covers AnimCJK's data.
 
-Modifications include occurrence extraction, indexed component membership,
-lossless HZB1 command/median encoding, indexes and platform compression/sharding.
-Stroke geometry/order, radical flags, repeated components and unmapped strokes
-are preserved. The complete enriched source is tools/fixtures/source-data.json.gz;
-tools/fixtures/source-manifest.json records the original source hashes.
-See tools/DATA_PROVENANCE.md and tools/generate_stroke_data.py for reproduction.
+Modifications include parsing "acjk" decompositions, cutting them into the pieces
+strokes are coloured by (the radical isolated and never split, other components
+kept whole), occurrence extraction, indexed component membership, lossless HZB1
+command/median encoding, indexes and platform compression/sharding. Stroke
+geometry and order are preserved. The complete enriched source is
+tools/fixtures/source-data.json.gz; tools/fixtures/source-manifest.json records the
+original source hashes. See tools/DATA_PROVENANCE.md, tools/build_components.py and
+tools/generate_stroke_data.py for reproduction.
 
 Full notices accompany bundled-data resources in:
   bundled-data/src/commonMain/resources/licenses/Arphic-Public-License.txt

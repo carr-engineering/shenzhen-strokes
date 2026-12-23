@@ -1,0 +1,12 @@
+# Component overrides: they win over AnimCJK and Make Me a Hanzi (tools/build_components.py).
+# Tab-separated: character, decomposition, status, note.
+#   decomposition  AnimCJK "acjk" notation (a radical marked with ".", see tools/acjk.py), or "whole"
+#                  for one piece; its stroke count must equal the corpus' stroke count.
+#   status         reviewed: a person checked the coloured strokes; verified: checked against paths by automation; proposed: unchecked.
+# Keep rows in code-point order.
+党	党⿱龸5兄⿱口3儿.2	verified	AnimCJK writes ⿳ with two parts; ⿱ intended
+学	学⿱𰃮5子.3	verified	AnimCJK writes ⿳ with two parts; ⿱ intended
+喾	喾⿱𰃮5告⿱𠂒4口.3	verified	AnimCJK writes ⿳ with two parts; ⿱ intended
+常	常⿱龸5吊⿱口3巾.3	verified	AnimCJK writes ⿳ with two parts; ⿱ intended
+棠	棠⿱龸5呆⿱口3木.4	verified	AnimCJK writes ⿳ with two parts; ⿱ intended
+衣	衣.⿱亠2𧘇4	verified	AnimCJK omits the ⿱; a radical, so one piece either way

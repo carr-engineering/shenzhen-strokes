@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalJsExport::class)
 
 import engineering.carr.hanzianimator.codec.BinaryStrokeArchive
+import engineering.carr.hanzianimator.codec.StrokePack
 import engineering.carr.hanzianimator.core.*
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -33,6 +34,26 @@ public fun decodeArchive(bytes: ByteArray): dynamic {
     view.characters = archive.characters().toTypedArray()
     view.byteLength = archive.decodedByteSize
     view.strokeOrder = { character: String -> archive.strokeOrder(character)?.let(::orderView) }
+    return view
+}
+
+/** A stroke pack (.hzp): draws each character when asked. [childOfStroke] and [children] give the direct-children grouping. */
+@JsExport
+public fun openPack(bytes: ByteArray): dynamic {
+    val pack = StrokePack(bytes)
+    val view = js("({})")
+    view.characterCount = pack.characterCount
+    view.byteLength = pack.packedByteSize
+    view.characters = { pack.characters().toTypedArray() }
+    view.strokeOrder = { character: String ->
+        pack.read(character)?.let { found ->
+            val order = orderView(found.order)
+            order.operator = found.operator
+            order.childOfStroke = found.childOfStroke.toTypedArray()
+            order.children = found.children.map { child -> val c = js("({})"); c.label = child.label; c.operator = child.operator; c }.toTypedArray()
+            order
+        }
+    }
     return view
 }
 

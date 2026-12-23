@@ -36,23 +36,32 @@ class BundledDataIntegrityTest {
             parsed++
         }
         assertEquals(9574, parsed)
-        assertEquals(6, maxComponents)
-        assertEquals(483, partiallyMapped)
+        // The component layer maps every stroke; six palette colours cover the largest split.
+        assertEquals(5, maxComponents)
+        assertEquals(0, partiallyMapped)
     }
 
     @Test
     fun knownCharactersHaveExpectedComponentOccurrences() = runTest {
         val provider = BundledStrokeOrderProvider(scope = this)
+        // A radical is one piece, never split into the shapes it is drawn from.
+        val dry = assertNotNull(provider.strokeOrder("干"))
+        assertEquals(listOf("干"), dry.components)
+        assertEquals(listOf(0, 0, 0), dry.strokes.map { it.componentIndex })
+        assertEquals(setOf(0, 1, 2), dry.radicalStrokeIndexes)
+        // Repeated labels are distinct occurrences; other components stay whole (AnimCJK depth).
+        val grove = assertNotNull(provider.strokeOrder("林"))
+        assertEquals(listOf("木", "木"), grove.components)
+        assertEquals(List(4) { 0 } + List(4) { 1 }, grove.strokes.map { it.componentIndex })
         val forest = assertNotNull(provider.strokeOrder("森"))
-        assertEquals(listOf("木", "木", "木"), forest.components)
-        assertEquals(List(4) { 0 } + List(4) { 1 } + List(4) { 2 }, forest.strokes.map { it.componentIndex })
+        assertEquals(listOf("木", "林"), forest.components)
         val listen = assertNotNull(provider.strokeOrder("聽"))
-        assertEquals(listOf("耳", "王", "十", "罒", "一", "心"), listen.components)
-        assertEquals(6, listen.componentCount)
+        assertEquals(listOf("耳", "王", "𢛳"), listen.components)
+        // A component split around another keeps all its strokes: 赢's 贝 sits inside 𣎆.
         val win = assertNotNull(provider.strokeOrder("赢"))
         assertEquals(17, win.strokeCount)
-        assertEquals(listOf("吂", "⺼", "贝"), win.components)
-        assertTrue(win.strokes.takeLast(3).all { it.componentIndex == null })
+        assertEquals(listOf("𣎆", "贝"), win.components)
+        assertEquals(List(10) { 0 } + List(4) { 1 } + List(3) { 0 }, win.strokes.map { it.componentIndex })
     }
 
     @Test
