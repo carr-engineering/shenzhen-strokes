@@ -47,8 +47,9 @@ class StrokeSession {
         assert(hintAfterMistakes > 0) {
     if (order.strokes.isEmpty) throw ArgumentError('A character needs strokes');
     for (final s in order.strokes) {
-      if (s.median.length.isOdd || s.median.any((v) => !v.isFinite))
+      if (s.median.length.isOdd || s.median.any((v) => !v.isFinite)) {
         throw ArgumentError('Invalid centre line');
+      }
       final line = [
         for (var i = 0; i < s.median.length; i += 2)
           Offset(s.median[i], s.median[i + 1])
@@ -64,8 +65,9 @@ class StrokeSession {
               : wanted > most
                   ? most
                   : wanted);
-      if (duration <= 0)
+      if (duration <= 0) {
         throw ArgumentError('Stroke durations must be positive');
+      }
       _starts.add(_total);
       _durations.add(duration);
       _total += duration + animation.pause.inMilliseconds;
@@ -152,10 +154,12 @@ class StrokeSession {
 
   /// Takes one drawn stroke in glyph units (1024 box, y down).
   StrokeResult submitStroke(List<Offset> trace) {
-    if (_mode != HanziMode.quiz || _complete)
+    if (_mode != HanziMode.quiz || _complete) {
       return _result(StrokeStatus.emptyInput);
-    if (trace.any((p) => !p.isFinite))
+    }
+    if (trace.any((p) => !p.isFinite)) {
       throw ArgumentError('Trace points must be finite');
+    }
     final status =
         recognize(trace, _medians, _current, outlineVisible, recognition);
     if (status == StrokeStatus.accepted) {

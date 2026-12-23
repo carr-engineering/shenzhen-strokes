@@ -22,11 +22,12 @@ Future<int> ink(WidgetTester tester, Color color, {String? save}) async =>
           .toImage();
       final data = (await image.toByteData())!.buffer.asUint32List();
       final folder = Platform.environment['HANZI_SHOTS'];
-      if (save != null && folder != null)
+      if (save != null && folder != null) {
         File('$folder/$save.png').writeAsBytesSync(
             (await image.toByteData(format: ui.ImageByteFormat.png))!
                 .buffer
                 .asUint8List());
+      }
       final v = color.toARGB32(),
           want = (v & 0xff00ff00) | ((v & 0xff) << 16) | ((v >> 16) & 0xff);
       return data.where((p) => p == want).length;

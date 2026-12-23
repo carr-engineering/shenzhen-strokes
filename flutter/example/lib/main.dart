@@ -18,8 +18,9 @@ class _ExampleState extends State<Example> {
   late (String, bool) request = _read();
   late final _listener = ((web.Event _) {
     final next = _read();
-    if (next.$1 == request.$1)
+    if (next.$1 == request.$1) {
       next.$2 ? controller.startQuiz() : controller.play();
+    }
     setState(() => request = next);
   }).toJS;
 

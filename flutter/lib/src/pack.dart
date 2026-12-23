@@ -12,11 +12,13 @@ class StrokePack {
 
   StrokePack._(this._d) {
     if (_d.length < 32) throw const FormatException('Invalid pack length');
-    if (_d[0] != 72 || _d[1] != 90 || _d[2] != 80 || _d[3] != 49)
+    if (_d[0] != 72 || _d[1] != 90 || _d[2] != 80 || _d[3] != 49) {
       throw const FormatException('Unsupported pack version');
+    }
     final end = _d.length - 4;
-    if (_crc32(_d, end) != ByteData.sublistView(_d).getUint32(end))
+    if (_crc32(_d, end) != ByteData.sublistView(_d).getUint32(end)) {
       throw const FormatException('Pack checksum mismatch');
+    }
     final head = _Bytes(_d, 4);
     characterCount = _limit(head.uv(), 200000);
     final shared = _limit(head.uv(), 200000);
@@ -32,7 +34,9 @@ class StrokePack {
         shared == 0 ||
         _clusterCount == 0 ||
         _perBlock == 0 ||
-        _perPart == 0) throw const FormatException('Invalid pack counts');
+        _perPart == 0) {
+      throw const FormatException('Invalid pack counts');
+    }
     var at = head.at;
     _groupOf = Uint8List.sublistView(_d, at, at + _clusterCount + 1);
     final directoryAt = at + _clusterCount + 1 + tableSize,
@@ -43,8 +47,9 @@ class StrokePack {
       for (var c = 0; c < _contexts; c++)
         _Table([for (var i = _limit(head.uv(), 4096); i > 0; i--) head.uv()])
     ];
-    if (head.at != directoryAt)
+    if (head.at != directoryAt) {
       throw const FormatException('Invalid pack tables');
+    }
     final r = _Coder(_d, directoryAt, _tables);
     for (var i = 0; i < shared; i++) {
       _partSize.add(_limit(r.count(_size) + 1, _maxStrokes));
@@ -67,8 +72,9 @@ class StrokePack {
     for (final line in long.skip(named)) {
       final layout = RegExp('^[.⿰-⿽]+').stringMatch(line);
       if (layout == null) continue;
-      if (!_isLayout(layout))
+      if (!_isLayout(layout)) {
         throw const FormatException('Invalid pack layouts');
+      }
       for (final cp in line.substring(layout.length).runes) {
         _layouts[String.fromCharCode(cp)] = layout;
       }
@@ -127,10 +133,12 @@ class StrokePack {
 
   CharacterPart _divide(
       String label, List<int> strokes, _Recipe? recipe, int depth) {
-    if (_budget-- <= 0 || depth >= _maxDepth)
+    if (_budget-- <= 0 || depth >= _maxDepth) {
       throw const FormatException('Corrupt pack: too many parts');
-    if (recipe == null || recipe.children.length < 2)
+    }
+    if (recipe == null || recipe.children.length < 2) {
       return CharacterPart(label, null, strokes, const []);
+    }
     final fits = strokes.length == recipe.childOf.length;
     final children = [
       for (var q = 0; q < recipe.children.length; q++)
@@ -145,8 +153,9 @@ class StrokePack {
             depth + 1)
     ];
     final layout = _layouts[label];
-    if (layout == null)
+    if (layout == null) {
       return CharacterPart(label, _operator(recipe.op), strokes, children);
+    }
     var at = 0, next = 0;
     CharacterPart group() {
       final op = layout[at++];
@@ -157,8 +166,9 @@ class StrokePack {
     }
 
     final whole = group();
-    if (next != children.length)
+    if (next != children.length) {
       throw const FormatException('Corrupt pack: layout does not fit');
+    }
     return CharacterPart(label, whole.operator, strokes, whole.children);
   }
 
@@ -821,8 +831,9 @@ class _Coder {
 
   /// The state must return to where the writer began: catches any misread.
   void finish(int end) {
-    if (_x != _low || _at != end)
+    if (_x != _low || _at != end) {
       throw const FormatException('Corrupt pack block');
+    }
   }
 }
 

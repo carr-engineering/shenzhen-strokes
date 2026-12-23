@@ -132,6 +132,12 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 7
+      - name: Score as pub.dev gives it
+        # 5 points are lost for good: pub.dev does not count the drawings' licence as open source.
+        run: |
+          python3 ../.github/scripts/version.py set 2026.101.1 # as a release does: the changelog must name the version
+          dart pub global activate pana 0.23.20
+          dart pub global run pana --no-warning --exit-code-threshold 5 .
 
   site:
     name: JavaScript and the site

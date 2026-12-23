@@ -56,7 +56,9 @@ StrokeStatus recognize(List<Offset> trace, List<List<Offset>> medians,
   final input = _distinct(trace), expected = _distinct(medians[index]);
   final result = _match(input, expected, outlineVisible, o);
   if (result.status == StrokeStatus.emptyInput ||
-      result.status == StrokeStatus.missingExpectedMedian) return result.status;
+      result.status == StrokeStatus.missingExpectedMedian) {
+    return result.status;
+  }
   if (result.status != StrokeStatus.accepted) {
     final backwards =
         _match(input.reversed.toList(), expected, outlineVisible, o);
@@ -68,7 +70,9 @@ StrokeStatus recognize(List<Offset> trace, List<List<Offset>> medians,
     final other = _match(input, _distinct(later), outlineVisible, o);
     if (other.status == StrokeStatus.accepted &&
         other.averageDistance + o.laterStrokeDistanceAdvantage <
-            result.averageDistance) return StrokeStatus.wrongStrokeOrder;
+            result.averageDistance) {
+      return StrokeStatus.wrongStrokeOrder;
+    }
   }
   return StrokeStatus.accepted;
 }
@@ -81,14 +85,19 @@ _Match _match(List<Offset> input, List<Offset> expected, bool outlineVisible,
   if (expected.length < 2) return no(StrokeStatus.missingExpectedMedian);
   final inputLength = polylineLength(input),
       expectedLength = polylineLength(expected);
-  if ((input.first - expected.first).distance > o.startTolerance * o.leniency)
+  if ((input.first - expected.first).distance > o.startTolerance * o.leniency) {
     return no(StrokeStatus.wrongStart);
-  if ((input.last - expected.last).distance > o.endTolerance * o.leniency)
+  }
+  if ((input.last - expected.last).distance > o.endTolerance * o.leniency) {
     return no(StrokeStatus.wrongEnd);
+  }
   if ((inputLength + 25) / (expectedLength + 25) * o.leniency <
-      o.minLengthRatio) return no(StrokeStatus.tooShort);
-  if (inputLength / expectedLength > o.maxLengthRatio * o.leniency)
+      o.minLengthRatio) {
+    return no(StrokeStatus.tooShort);
+  }
+  if (inputLength / expectedLength > o.maxLengthRatio * o.leniency) {
     return no(StrokeStatus.badLength);
+  }
   final inputSamples = _resample(input), expectedSamples = _resample(expected);
   final distances = [
     for (final p in inputSamples) _toPolyline(p, expectedSamples)

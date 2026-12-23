@@ -280,8 +280,9 @@ class _HanziViewState extends State<HanziView>
     _repaint.now();
     if (!session.isPlaying && !_flash && !hinting && _session == session) {
       _ticker.stop();
-      if (_hintFrom != null)
+      if (_hintFrom != null) {
         _hintFrom = -_hintTime; // stays fully drawn when the clock starts again
+      }
     }
   }
 
@@ -319,8 +320,9 @@ class _HanziViewState extends State<HanziView>
     }
     _changed();
     widget.onStrokeResult?.call(result);
-    if (result.accepted && result.complete)
+    if (result.accepted && result.complete) {
       widget.onComplete?.call(summary.$1, summary.$2);
+    }
   }
 
   void _cancel(PointerCancelEvent e) {
@@ -451,8 +453,9 @@ class _Painter extends CustomPainter {
 
     for (var i = 0; i < drawing.outlines.length; i++) {
       final progress = session.progress(i), color = _color(drawing.order, i);
-      if (session.outlineVisible)
+      if (session.outlineVisible) {
         canvas.drawPath(drawing.outlines[i], Paint()..color = style.outline);
+      }
       if (progress >= 1) {
         canvas.drawPath(drawing.outlines[i], Paint()..color = color);
       } else if (progress > 0) {
@@ -471,21 +474,24 @@ class _Painter extends CustomPainter {
         if (share > 0) partly(i, share, style.hint);
       }
     }
-    if (session.isComplete)
+    if (session.isComplete) {
       canvas.drawRect(const Rect.fromLTWH(0, 0, 1024, 1024),
           pen(style.radical, 4 * scale)..strokeJoin = StrokeJoin.miter);
+    }
     final trace = view._trace;
-    if (trace.length > 1)
+    if (trace.length > 1) {
       canvas.drawPath(Path()..addPolygon(trace, false),
           pen(view._flash ? style.error : style.trace, style.traceWidth));
+    }
   }
 
   Color _color(StrokeOrder order, int i) {
     final stroke = order.strokes[i],
         colors = style.componentColors,
         part = stroke.componentIndex;
-    if (order.components.isNotEmpty && colors.isNotEmpty)
+    if (order.components.isNotEmpty && colors.isNotEmpty) {
       return part == null ? style.stroke : colors[part % colors.length];
+    }
     return stroke.isRadical ? style.radical : style.stroke;
   }
 
