@@ -86,7 +86,7 @@ button{cursor:pointer}
 <script>
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const FONTS = {kaiti: ['"Kaiti SC","STKaiti",KaiTi', 'Kaiti (Apple)'], ukai: ['UKai', 'UKai'], song: ['Song', 'Printed style: Kaiti does not have it'], '': ['system-ui', 'No font has it']};
-const SETS = [['old', 'Redrawn since you marked them'], ['bad', 'Marked'], ['n', 'New drawings'], ['p', 'Rebuilt from printed traces'], ['r', 'Other rare characters'], ['b', 'Common characters'], ['hsk', 'HSK characters'], ['all', 'All characters']];
+const SETS = [['old', 'Redrawn since you marked them'], ['bad', 'Marked'], ['c', 'Collisions fixed'], ['n', 'New drawings'], ['p', 'Rebuilt from printed traces'], ['r', 'Other rare characters'], ['b', 'Common characters'], ['hsk', 'HSK characters'], ['all', 'All characters']];
 const PAGE = 50, state = {set: 'r', size: 112, font: 'kai', q: '', cur: null, page: 0};
 let all = [], fonts = {}, marks = {}, approved = {}, list = [], file = '', failed = false, last = null;
 const drawn = new Map(), asked = new Set(), nodes = new Map();
@@ -130,7 +130,7 @@ const pages = () => Math.max(1, Math.ceil(list.length / PAGE));
 
 function filter() {
   const q = new Set([...state.q.trim()].filter(c => c.trim())), k = state.set;
-  list = all.filter(r => q.size ? q.has(r[0]) : k === 'all' || (k === 'bad' || k === 'old' ? verdict(r[0]) === k : k === 'hsk' ? r[2] > 0 : r[1] === k)).map(r => r[0]);
+  list = all.filter(r => q.size ? q.has(r[0]) : k === 'all' || (k === 'bad' || k === 'old' ? verdict(r[0]) === k : k === 'hsk' ? r[2] > 0 : k === 'c' ? r[3] : r[1] === k)).map(r => r[0]);
   if (!q.size && (k === 'bad' || k === 'old')) list.sort((a, b) => (marks[a]?.at || '~').localeCompare(marks[b]?.at || '~'));
   $('empty').hidden = list.length > 0; $('foot').hidden = !list.length;
   $('empty').textContent = q.size ? 'None of these characters has a drawing.' : k === 'old' ? 'Nothing waiting: every character you marked is still as you saw it, or already checked again.' : 'Nothing marked.';
@@ -275,9 +275,9 @@ addEventListener('focus', async () => { try { const d = await (await fetch('/sta
 (async () => {
   const d = await (await fetch('/chars')).json();
   if (d.error) { $('empty').hidden = false; $('empty').textContent = 'Could not read the files: ' + d.error; return; }
-  all = d.chars.map(r => [r[0], r[1] === 'a' ? 'r' : r[1], r[2]]);
+  all = d.chars.map(r => [r[0], r[1] === 'a' ? 'r' : r[1], r[2], r[3]]);
   ({fonts, marks, approved, file} = d);
-  const count = k => k === 'all' ? all.length : k === 'hsk' ? all.filter(r => r[2] > 0).length : all.filter(r => r[1] === k).length;
+  const count = k => k === 'all' ? all.length : k === 'hsk' ? all.filter(r => r[2] > 0).length : k === 'c' ? all.filter(r => r[3]).length : all.filter(r => r[1] === k).length;
   $('set').innerHTML = SETS.map(([k, t]) => `<option value="${k}">${t} (${count(k).toLocaleString()})</option>`).join('');
   const p = d.progress; if (SETS.some(s => s[0] === p.set)) state.set = p.set; state.size = p.size || state.size; state.font = p.font || state.font;
   $('set').value = state.set; $('size').value = state.size; $('font').value = state.font;

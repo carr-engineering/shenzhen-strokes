@@ -10,7 +10,8 @@ the library drawing used) and its layout tree (⿰ ⿱ ⿲ ⿳ and the enclosure
    the open Kai font (place.py), or of the hand drawing for characters that have one: each child
    grows or shrinks a little on the shared side (⿰ ⿱ ⿲ ⿳), the inner part inside its enclosure
    (⿴ ⿵ ⿶ ⿷ ⿸ ⿹ ⿺). Never under --gap, never by more than --cap of a part's size.
-3. Write build/partgen/explorer/ (index.json + shards) for the review explorer, and a report.
+3. Pull apart what still runs together and is separate in the font (untangle.py).
+4. Write build/partgen/explorer/ (index.json + shards) for the review explorer, and a report.
 
 Needs numpy and scipy.
 """
@@ -39,6 +40,8 @@ import structure  # noqa: E402
 from generate import geometry_error  # noqa: E402
 import pen  # noqa: E402
 from score import Reference  # noqa: E402
+from relations import glyph, raster  # noqa: E402
+from untangle import BY_HAND, by_hand, untangle  # noqa: E402
 import generate_stroke_data as codec  # noqa: E402
 
 ROOT = HERE.parent.parent
@@ -417,6 +420,25 @@ def compose_one(ch):
     """Worker: plain and spaced compositions of one character."""
     info, rec, cmp_ = _G["chars"][ch], _G["records"][ch], _G["composer"]
     plain, spaced, moves, left = cmp_.best(ch, info, rec, _G["gap"], _G["cap"])
+
+    def others(k, box):
+        """The most used hand drawings of part k, drawn into the box."""
+        p, out = info["parts"][k], []
+        pool = _G["pool"].get((p["label"], len(p["idx"])), {})
+        for c, idx in sorted(pool, key=lambda key: (-pool[key][0], key))[:40]:
+            if c in cmp_.records and (c, list(idx)) != (p["from"], list(p["sidx"])):
+                d = cmp_.draw_part({**p, "from": c, "sidx": list(idx), "kind": "variant"}, np.array(box, float), len(rec["strokes"]))
+                out.append(([path.text(xy) for _, path, xy, _, _ in d], [np.rint(m).astype(int).tolist() for _, _, _, m, _ in d]))
+        return out
+
+    if info["set"] != "base" and ch not in _G["approved"]:    # hand-drawn and approved ones stay as they are
+        font = next((f for f in _G["fonts"] if ch in f.has and f.loops(ch)), None)
+        # in no open font: the source's own tracing says what belongs apart
+        ink = glyph(font.loops(ch)) if font else raster([pen.path(st).ink for st in rec["strokes"]])
+        if ch in BY_HAND:
+            spaced = {**spaced, **dict(zip(("strokes", "medians"), by_hand(spaced["strokes"], spaced["medians"], spaced["strokeComponents"], BY_HAND[ch], cmp_.records)))}
+        if apart := untangle(spaced["strokes"], spaced["medians"], spaced["strokeComponents"], ink, others):
+            spaced = {**spaced, "strokes": apart[0], "medians": apart[1]}
     g0 = geometry_error(rec, plain) if info["source"] != "none" else 0.0
     g1 = geometry_error(rec, spaced) if info["source"] != "none" else 0.0
     plain.pop("ink"), spaced.pop("ink")
@@ -464,7 +486,10 @@ def main():
 
     rows, out, stats, moves_of = {}, {}, collections.Counter(), {}
     gaps = collections.defaultdict(list)
-    _G.update(composer=composer, chars=chars, records=records, gap=args.gap, cap=args.cap)
+    import place
+    place.start()
+    _G.update(composer=composer, chars=chars, records=records, gap=args.gap, cap=args.cap, fonts=[f for fs in place._G["fonts"].values() for f in fs], pool=place._G["pool"],
+              approved=set(json.loads(args.approved.read_text())) if args.approved.exists() else set())
     ctx = multiprocessing.get_context("fork")
     with ctx.Pool(args.jobs) as pool:
         made_now = pool.imap(compose_one, fresh, chunksize=16)

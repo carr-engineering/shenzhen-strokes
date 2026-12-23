@@ -143,9 +143,11 @@ class Handler(BaseHTTPRequestHandler):
                 fonts = s.read("fonts.json", {})
                 added = s.data.parent / "added.json"         # written by extend.py merge
                 added = set(json.loads(added.read_text())) if added.exists() else set()
+                apart = s.data.parent / "untangled.json"     # drawings whose parts or strokes ran into each other
+                apart = set(json.loads(apart.read_text())) if apart.exists() else set()
                 with LOCK:
                     state = s.state()
-                self.reply({"chars": [[r[0], "n" if r[0] in added else "p" if r[0] in s.printed else r[1], r[3]] for r in s.index()],
+                self.reply({"chars": [[r[0], "n" if r[0] in added else "p" if r[0] in s.printed else r[1], r[3], int(r[0] in apart)] for r in s.index()],
                             "fonts": fonts, **state, "progress": s.read("progress.json", {}),
                             "file": str(s.out / "marks.json")})
             elif path == "/state":
